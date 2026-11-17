@@ -26,10 +26,10 @@ export function PopularDestinationsSection({ tours, hasMore = false }: PopularDe
       eyebrow="Handpicked for you"
       title={
         <>
-          Popular <em className="italic text-redux-crimson">Destinations</em>
+          Explore <em className="italic text-redux-crimson">India</em>
         </>
       }
-      railLabel="Popular Destinations tours"
+      railLabel="Explore India tours"
       viewAllLabel="View All Tour Packages"
       viewAllHref="/tour-packages"
       tours={tours}

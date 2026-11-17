@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 
 import { PopularDestinationsSection } from '../PopularDestinationsSection';
 import { DestinationsRail } from '../InternationalDestinationsRail';
@@ -70,7 +70,7 @@ function internationalTour(slug: string): CrmTourCard {
 describe('Popular Destinations renders one horizontal scroll row regardless of card count', () => {
   it('is a labelled, focusable list that scrolls sideways and snaps to card edges', () => {
     render(<PopularDestinationsSection tours={fiveTours} />);
-    const row = screen.getByRole('list', { name: 'Popular Destinations tours' });
+    const row = screen.getByRole('list', { name: 'Explore India tours' });
 
     expect(row).toBe(screen.getByTestId('popular-destinations-grid'));
     expect(row).toHaveAttribute('tabindex', '0');
@@ -138,8 +138,8 @@ describe('Tour row arrows exist only when there is somewhere to scroll', () => {
   it('shows labelled previous / next arrows once the row overflows, with "previous" disabled at the start', () => {
     withRowOverflow(1400, 500, () => {
       render(<PopularDestinationsSection tours={fiveTours} />);
-      expect(screen.getByRole('button', { name: 'Previous Popular Destinations tours' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Next Popular Destinations tours' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Previous Explore India tours' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Next Explore India tours' })).toBeEnabled();
     });
   });
 
@@ -150,7 +150,7 @@ describe('Tour row arrows exist only when there is somewhere to scroll', () => {
     try {
       withRowOverflow(1400, 500, () => {
         render(<PopularDestinationsSection tours={fiveTours} />);
-        screen.getByRole('button', { name: 'Next Popular Destinations tours' }).click();
+        screen.getByRole('button', { name: 'Next Explore India tours' }).click();
       });
       // jsdom has no layout: padding and gap read as 0, so one view is the row's clientWidth.
       expect(scrollBy).toHaveBeenCalledWith({ left: 500, behavior: 'smooth' });
@@ -177,7 +177,7 @@ describe('DestinationsRail shares the Popular Destinations row', () => {
     unmount();
 
     render(<DestinationsRail tours={internationalTours} />);
-    const row = screen.getByRole('list', { name: 'International tours' });
+    const row = screen.getByRole('list', { name: 'Explore International tours' });
     expect(row.className).toBe(popularRowClass);
     expect(within(row).getAllByRole('listitem')[0].className).toBe(popularItemClass);
     expect(screen.getByTestId('section-6b-destinations').firstElementChild!.className).toBe(popularContainerClass);
@@ -191,7 +191,7 @@ describe('DestinationsRail shares the Popular Destinations row', () => {
   it('shows them once the row genuinely overflows', () => {
     withRowOverflow(1400, 500, () => {
       render(<DestinationsRail tours={internationalTours} />);
-      expect(screen.getByRole('button', { name: 'Next International tours' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Next Explore International tours' })).toBeInTheDocument();
     });
   });
 
@@ -206,5 +206,15 @@ describe('DestinationsRail shares the Popular Destinations row', () => {
   it('renders nothing at all for an empty tour list', () => {
     const { container } = render(<DestinationsRail tours={[]} />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('Round 4, part 3: section names', () => {
+  it('names the domestic row "Explore India" and the international row "Explore International"', () => {
+    render(<PopularDestinationsSection tours={[]} />);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Explore India');
+    cleanup();
+    render(<DestinationsRail tours={[internationalTour('x')]} />);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Explore International');
   });
 });

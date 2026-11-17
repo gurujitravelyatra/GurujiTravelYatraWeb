@@ -13,7 +13,7 @@ export interface TourRailSectionProps {
   eyebrow?: string;
   /** The `<h2>` content (plain words + the red italic accent). */
   title: ReactNode;
-  /** Accessible name of the row itself, e.g. "Popular Destinations tours". */
+  /** Accessible name of the row itself, e.g. "Explore India tours". */
   railLabel: string;
   viewAllLabel: string;
   viewAllHref: string;

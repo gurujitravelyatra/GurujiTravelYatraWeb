@@ -33,10 +33,10 @@ export function DestinationsRail({ tours, hasMore = false }: DestinationsRailPro
     <TourRailSection
       title={
         <>
-          Explore <em className="italic text-redux-crimson">Destinations</em>
+          Explore <em className="italic text-redux-crimson">International</em>
         </>
       }
-      railLabel="International tours"
+      railLabel="Explore International tours"
       viewAllLabel="View All International Tours"
       viewAllHref="/tour-packages?scope=international"
       tours={tours}
