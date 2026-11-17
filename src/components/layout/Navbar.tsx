@@ -77,6 +77,9 @@ function Logo() {
     // (symbol only). It now shows at every width, scaled down below 760px so
     // symbol + text + the menu button fit a 360px-wide screen on one line;
     // from 760px up every size here is exactly what it was.
+    // Round 4 (2026-11-18), Part 5: both text lines ~12% larger at every width
+    // (12 -> 13.5 / 6.5 -> 7.25px below 760; 15 -> 17 / 9 -> 10px from 760),
+    // same ratio between the lines; the 64px bar height is fixed (h-16).
     <Link href="/" className="relative z-[2] flex flex-none items-center gap-2 760:gap-[11px]">
       <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden">
         <Image
@@ -89,10 +92,10 @@ function Logo() {
         />
       </span>
       <span className="flex flex-col leading-none">
-        <span className="whitespace-nowrap text-[12px] font-extrabold tracking-[0.04em] text-stone-900 760:text-[15px] 760:tracking-[0.06em]">
+        <span className="whitespace-nowrap text-[13.5px] font-extrabold tracking-[0.04em] text-stone-900 760:text-[17px] 760:tracking-[0.06em]">
           GURUJI TRAVEL YATRA
         </span>
-        <span className="mt-1 whitespace-nowrap text-[6.5px] font-bold tracking-[0.12em] text-redux-crimson 760:mt-1.5 760:text-[9px] 760:tracking-[0.22em]">
+        <span className="mt-1 whitespace-nowrap text-[7.25px] font-bold tracking-[0.12em] text-redux-crimson 760:mt-1.5 760:text-[10px] 760:tracking-[0.22em]">
           KEEP GUESSING, WHERE&#39;S NEXT TRIP?
         </span>
       </span>
