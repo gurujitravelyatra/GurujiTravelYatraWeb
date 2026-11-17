@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useRef } from 'react';
-import { motion, useInView, useScroll, useTransform } from 'framer-motion';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 
 import type { SiteStatsSummary } from '@/lib/site-stats';
@@ -109,9 +109,20 @@ function splitWordsInHalf(words: string[]): [string[], string[]] {
   return [words.slice(0, splitAt), words.slice(splitAt)];
 }
 
-function MaskedLine({ line, delay }: { line: { text: string; italicTail?: string }; delay: number }) {
+function MaskedLine({
+  line,
+  delay,
+  className,
+  tail,
+}: {
+  line: { text: string; italicTail?: string };
+  delay: number;
+  className?: string;
+  /** Replaces the plain italic tail (line 2's rotating word). */
+  tail?: ReactNode;
+}) {
   return (
-    <span className="block overflow-hidden pb-1">
+    <span className={`block overflow-hidden pb-1 ${className ?? ''}`}>
       <motion.span
         className="block"
         initial={{ y: '112%' }}
@@ -119,9 +130,95 @@ function MaskedLine({ line, delay }: { line: { text: string; italicTail?: string
         transition={{ duration: 1, delay, ease: EASE }}
       >
         {line.text}
-        {line.italicTail && <em className="italic text-redux-crimson">{line.italicTail}</em>}
+        {tail ?? (line.italicTail && <em className="italic text-redux-crimson">{line.italicTail}</em>)}
       </motion.span>
     </span>
+  );
+}
+
+/**
+ * Round 4 (2026-11-18), Part 2 — the words line 2's last word rotates
+ * through. Fixed in code for now; the FIRST word always comes from the
+ * headline itself (CRM `heroHeadline`, or the default), so the CRM still
+ * controls line 1 and the word every visitor sees first.
+ */
+const ROTATING_WORDS = ['Forever', 'Timeless', 'Unforgettable'] as const;
+/** How long each word stays (ms). */
+const WORD_HOLD_MS = 2500;
+/** Line 2's mask reveal ends at 0.45s delay + 1s duration — rotation starts only after that. */
+const ROTATION_START_MS = 1500;
+
+/** "Forever." -> { word: "Forever", punctuation: "." }; a headline with no closing mark still gets the full stop. */
+function splitTail(tail: string): { firstWord: string; punctuation: string } {
+  const match = /^(.*?)([.!?…]*)$/.exec(tail);
+  return { firstWord: match?.[1] || tail, punctuation: match?.[2] || '.' };
+}
+
+/**
+ * The rotating last word. No layout shift: every word is laid out invisibly in
+ * the same grid cell, so the box is always as wide as the longest one
+ * ("Unforgettable.") and line 2 / the text below never move. The visible word
+ * slides up out of an overflow-hidden mask while the next slides up from below.
+ *
+ * Accessibility: assistive tech reads ONE stable sentence — the first word, in
+ * a visually hidden span — and the animated part is `aria-hidden`. The server
+ * HTML shows the first word; with reduced motion it never changes.
+ */
+function RotatingWord({ firstWord, punctuation }: { firstWord: string; punctuation: string }) {
+  const words = useMemo(
+    () => [firstWord, ...ROTATING_WORDS.filter((word) => word.toLowerCase() !== firstWord.toLowerCase())],
+    [firstWord]
+  );
+  const reduceMotion = useReducedMotion();
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    // Also asked directly: framer-motion caches its own reading of the setting.
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || prefersReduced || words.length < 2) return;
+    let interval: number | undefined;
+    const start = window.setTimeout(() => {
+      interval = window.setInterval(() => setIndex((current) => (current + 1) % words.length), WORD_HOLD_MS);
+    }, ROTATION_START_MS);
+    return () => {
+      window.clearTimeout(start);
+      if (interval !== undefined) window.clearInterval(interval);
+    };
+  }, [reduceMotion, words.length]);
+
+  const shown = reduceMotion ? 0 : index;
+
+  return (
+    <>
+      <span className="sr-only">{`${firstWord}${punctuation}`}</span>
+      <span
+        aria-hidden="true"
+        data-testid="hero-rotating-word"
+        // The extra block padding keeps italic overhang and the "g" descender
+        // inside the mask; the negative margins give that space back.
+        className="relative -mb-[0.14em] -mr-[0.1em] inline-grid overflow-hidden pb-[0.14em] pr-[0.1em] align-bottom"
+      >
+        {words.map((word) => (
+          <em key={word} className="invisible col-start-1 row-start-1 italic">
+            {word}
+            {punctuation}
+          </em>
+        ))}
+        <AnimatePresence initial={false}>
+          <motion.em
+            key={words[shown]}
+            className="col-start-1 row-start-1 italic text-redux-crimson"
+            initial={{ y: '100%', opacity: 0 }}
+            animate={{ y: '0%', opacity: 1 }}
+            exit={{ y: '-100%', opacity: 0 }}
+            transition={{ duration: 0.65, ease: EASE }}
+          >
+            {words[shown]}
+            {punctuation}
+          </motion.em>
+        </AnimatePresence>
+      </span>
+    </>
   );
 }
 
@@ -262,9 +359,21 @@ export function Hero({ headline, heroImageUrl, stats }: HeroProps) {
           Custom Trips
         </motion.p>
         <h1 className="font-redux-display text-[clamp(3.25rem,8vw,7.25rem)] font-medium leading-[1.04] tracking-tight text-white">
-          {lines.map((line, index) => (
-            <MaskedLine key={index} line={line} delay={0.3 + index * 0.15} />
-          ))}
+          <MaskedLine line={lines[0]} delay={0.3} />
+          {/*
+            Round 4, Part 2: line 2 ends in the rotating word. Below 640px the
+            line is scaled down just enough for "Stay Unforgettable." to fit on
+            one line; from 640px up it keeps the headline's size.
+          */}
+          <MaskedLine
+            line={lines[1]}
+            delay={0.45}
+            // Measured: "Stay Unforgettable." needs 11.5vw of type to fill the
+            // 375px content box, so 11vw leaves a small margin (41px at 375 vs
+            // the headline's 52px). `1em` = the h1's own size, never larger.
+            className="max-sm:text-[min(1em,11vw)]"
+            tail={lines[1].italicTail ? <RotatingWord {...splitTail(lines[1].italicTail)} /> : undefined}
+          />
         </h1>
         <motion.p
           initial={{ opacity: 0, y: 16 }}

@@ -89,8 +89,10 @@ describe('Hero renders the SiteStatsSummary it is given — no literal of its ow
     renderHero(CONFIRMED_STATS, 'Real CRM Headline', 'Real CRM subtext.');
     const heading = screen.getByRole('heading', { level: 1 });
 
-    expect(heading).toHaveTextContent('Real CRM Headline');
-    expect(screen.getByText('Headline')).toHaveClass('italic');
+    // Round 4, Part 2: the accented last word is now the rotating word (with a
+    // full stop added); assistive tech reads one stable sentence.
+    expect(heading).toHaveAccessibleName('Real CRM Headline.');
+    expect(within(screen.getByTestId('hero-rotating-word')).getAllByText('Headline.')[0]).toHaveClass('italic');
     expect(screen.queryByText('Real CRM subtext.')).not.toBeInTheDocument();
     expect(screen.getByText(/touch your soul and memories/)).toBeInTheDocument();
   });
