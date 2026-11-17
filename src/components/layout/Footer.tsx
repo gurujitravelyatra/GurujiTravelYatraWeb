@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Heart } from 'lucide-react';
 
 import type { SiteContact } from '@/lib/site-contact';
+import { GTY_SECOND_PHONE_DISPLAY, GTY_SECOND_PHONE_TEL } from '@/lib/gty-contact';
 
 export interface FooterProps {
   /** Resolved by `SiteShell` from `GET /public/site` (with a static fallback) — see `resolveSiteContact`. */
@@ -45,58 +46,70 @@ export function Footer({ contact }: FooterProps) {
     <footer className="relative overflow-hidden bg-gradient-to-b from-redux-crimson-deep to-[#5e0c0f] text-white">
       <FooterDecor />
 
-      <div className="relative mx-auto grid max-w-[1320px] gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.3fr_0.8fr_1.2fr] lg:px-10">
-        <div>
+      {/*
+        Round 4 (2026-11-18), Part 7c — below 768px the footer is two
+        columns so all of it fits one 375x812 screen: LEFT brand + "Get In
+        Touch", RIGHT "Quick Links" + "Good Trips". DOM order is unchanged
+        (brand, links, contact), so from 768px up nothing moves: one column
+        at 768-1023px and the same three columns from 1024px. The mobile
+        placement is done with grid lines only (`max-md:` classes).
+      */}
+      <div className="relative mx-auto grid max-w-[1320px] grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-x-5 gap-y-7 px-4 py-9 sm:px-6 md:grid-cols-1 md:gap-12 md:py-20 lg:grid-cols-[1.3fr_0.8fr_1.2fr] lg:px-10">
+        <div className="max-md:col-start-1 max-md:row-start-1">
           <Link href="/" className="flex items-center gap-[11px]">
-            <span className="block h-[58px] w-[58px] flex-none">
-              <Image src="/logo/gty-logo-mark.webp" alt="Guruji Travel Yatra" width={58} height={58} className="h-[58px] w-[58px] object-contain" />
+            <span className="block h-[58px] w-[58px] flex-none max-md:h-12 max-md:w-12">
+              <Image src="/logo/gty-logo-mark.webp" alt="Guruji Travel Yatra" width={58} height={58} className="h-full w-full object-contain" />
             </span>
             <p className="leading-[1.05] text-white">
               <span className="block font-marker text-22 leading-[1.1] tracking-wide">Guruji</span>
               <span className="block text-13 font-extrabold tracking-wider">TRAVEL YATRA</span>
             </p>
           </Link>
-          <p className="mt-5 font-redux-display text-xl italic text-red-200">Keep Guessing, Where&#39;s Next Trip?</p>
-          <p className="mt-3 max-w-xs text-[15px] leading-relaxed text-white/70">
-            Creating journeys that touch your soul and memories that last a lifetime.
+          {/* Round 4, Part 7a: the "Creating journeys that touch your soul..." line is removed. */}
+          <p className="mt-5 font-redux-display text-xl italic text-red-200 max-md:mt-3 max-md:text-[17px] max-md:leading-snug">
+            Keep Guessing, Where&#39;s Next Trip?
           </p>
           <SocialRow instagramUrl={contact.instagramUrl} whatsappUrl={contact.whatsappUrl} />
           <a
             href={contact.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white/80 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white"
+            className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white/80 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white max-md:mt-3"
           >
             Follow Our Journey
           </a>
         </div>
 
-        <div>
+        <div className="max-md:col-start-2 max-md:row-span-2 max-md:row-start-1">
           <h3 className="text-xs font-bold uppercase tracking-[0.25em] text-white/60">Quick Links</h3>
-          <ul className="mt-5 space-y-3">
+          <ul className="mt-5 space-y-3 max-md:mt-3 max-md:space-y-2.5">
             {QUICK_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="group inline-flex items-center gap-0 text-[15px] font-medium text-white/85 transition-all duration-300 hover:gap-2 hover:text-white">
+                <Link href={link.href} className="group inline-flex items-center gap-0 text-[15px] font-medium text-white/85 transition-all duration-300 hover:gap-2 hover:text-white max-md:text-[14px]">
                   <span aria-hidden="true" className="h-px w-0 bg-red-300 transition-all duration-300 group-hover:w-4" />
                   {link.label}
                 </Link>
               </li>
             ))}
           </ul>
-          <p className="mt-8 font-redux-display text-2xl italic leading-snug text-red-200">
+          <p className="mt-8 font-redux-display text-2xl italic leading-snug text-red-200 max-md:mt-5 max-md:text-xl">
             Good Trips,
             <br />
             Brighter Lives
           </p>
         </div>
 
-        <div>
+        <div className="max-md:col-start-1 max-md:row-start-2">
           <h3 className="text-xs font-bold uppercase tracking-[0.25em] text-white/60">Get In Touch</h3>
-          <ul className="mt-5 space-y-4">
+          <ul className="mt-5 space-y-4 max-md:mt-3 max-md:space-y-2.5">
             <ContactRow label={contact.phoneDisplay} href={`tel:${contact.phoneTel}`}>
-              <path d="M6.6 10.8c1.1 2.2 2.9 4 5.1 5.1l1.7-1.7c.2-.2.5-.3.8-.2 1 .3 2 .5 3.1.5.4 0 .8.3.8.8V18c0 .4-.3.8-.8.8C9.6 18.8 5.2 14.4 5.2 7.5c0-.4.3-.8.8-.8h2.7c.4 0 .8.3.8.8 0 1.1.2 2.1.5 3.1.1.3 0 .6-.2.8z" />
+              <path d={PHONE_ICON_PATH} />
             </ContactRow>
-            <ContactRow label={contact.email} href={`mailto:${contact.email}`}>
+            {/* Round 4, Part 7b: second number, same style. A constant for now (see `gty-contact.ts`). */}
+            <ContactRow label={GTY_SECOND_PHONE_DISPLAY} href={`tel:${GTY_SECOND_PHONE_TEL}`}>
+              <path d={PHONE_ICON_PATH} />
+            </ContactRow>
+            <ContactRow label={<EmailLabel email={contact.email} />} href={`mailto:${contact.email}`} ariaLabel={contact.email}>
               <path d="M3 5h18a1 1 0 0 1 1 1v.4l-10 6.1L2 6.4V6a1 1 0 0 1 1-1zm-1 3.9 10 6.1 10-6.1V18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" />
             </ContactRow>
             <ContactRow
@@ -134,6 +147,22 @@ function FooterDecor() {
   );
 }
 
+const PHONE_ICON_PATH =
+  'M6.6 10.8c1.1 2.2 2.9 4 5.1 5.1l1.7-1.7c.2-.2.5-.3.8-.2 1 .3 2 .5 3.1.5.4 0 .8.3.8.8V18c0 .4-.3.8-.8.8C9.6 18.8 5.2 14.4 5.2 7.5c0-.4.3-.8.8-.8h2.7c.4 0 .8.3.8.8 0 1.1.2 2.1.5 3.1.1.3 0 .6-.2.8z';
+
+/** Lets a long address wrap after the "@" in the narrow mobile column instead of overflowing it. */
+function EmailLabel({ email }: { email: string }) {
+  const at = email.indexOf('@');
+  if (at <= 0) return <>{email}</>;
+  return (
+    <>
+      {email.slice(0, at + 1)}
+      <wbr />
+      {email.slice(at + 1)}
+    </>
+  );
+}
+
 function ContactRow({
   label,
   href,
@@ -142,7 +171,7 @@ function ContactRow({
   ariaLabel,
   children,
 }: {
-  label: string;
+  label: ReactNode;
   href?: string;
   target?: string;
   rel?: string;
@@ -151,18 +180,18 @@ function ContactRow({
 }) {
   const content = (
     <>
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true" className="text-white">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20 max-md:h-8 max-md:w-8">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true" className="text-white max-md:h-[15px] max-md:w-[15px]">
           {children}
         </svg>
       </span>
-      <span className="pt-2 text-[15px] font-medium text-white/85">{label}</span>
+      <span className="min-w-0 pt-2 text-[15px] font-medium text-white/85 max-md:pt-1.5 max-md:text-[13.5px] max-md:leading-[1.4]">{label}</span>
     </>
   );
   return (
-    <li className="group flex items-start gap-3.5">
+    <li className="group flex items-start gap-3.5 max-md:gap-2.5">
       {href ? (
-        <a href={href} target={target} rel={rel} aria-label={ariaLabel} className="group flex items-start gap-3.5 hover:underline">
+        <a href={href} target={target} rel={rel} aria-label={ariaLabel} className="group flex min-w-0 items-start gap-3.5 hover:underline max-md:gap-2.5">
           {content}
         </a>
       ) : (
@@ -204,7 +233,7 @@ function SocialRow({ instagramUrl, whatsappUrl }: { instagramUrl: string; whatsa
   ];
 
   return (
-    <div className="mt-6 flex items-center gap-3">
+    <div className="mt-6 flex items-center gap-3 max-md:mt-3.5">
       {socials.map((social) => (
         <a
           key={social.label}
@@ -237,7 +266,7 @@ function CopyrightBar() {
 
   return (
     <div className="relative border-t border-white/15">
-      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-6 pb-[70px] text-[13px] text-white/60 sm:px-6 sm:pb-6 lg:px-10">
+      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-4 pb-[70px] text-[13px] text-white/60 sm:px-6 md:py-6 md:pb-6 lg:px-10">
         <span>© {year} Guruji Travel Yatra. All Rights Reserved.</span>
         <span className="flex items-center gap-2">
           Designed with <Heart size={13} className="fill-red-300 text-red-300" /> for travellers

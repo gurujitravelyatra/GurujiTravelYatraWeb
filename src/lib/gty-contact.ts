@@ -18,3 +18,11 @@ export const GTY_ADDRESS = 'Ahmedabad, Gujarat, India';
 /** Confirmed by the business — no underscores (an earlier build invented `guruji_travel_yatra`). */
 export const GTY_INSTAGRAM_HANDLE = 'gurujitravelyatra';
 export const GTY_INSTAGRAM_URL = `https://www.instagram.com/${GTY_INSTAGRAM_HANDLE}/`;
+
+/**
+ * Round 4 (2026-11-18), Part 7b — the footer's SECOND phone number, given by
+ * the owner. A constant for now (the CRM site settings have one phone field,
+ * which keeps feeding the first number); move it to a CRM field if one is added.
+ */
+export const GTY_SECOND_PHONE_TEL = '+919157249840';
+export const GTY_SECOND_PHONE_DISPLAY = '+91 91572 49840';

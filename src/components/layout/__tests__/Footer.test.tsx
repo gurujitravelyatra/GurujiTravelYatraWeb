@@ -125,3 +125,17 @@ describe('Footer', () => {
     expect(within(container).queryByRole('img', { name: /mountain/i })).not.toBeInTheDocument();
   });
 });
+
+describe('Footer, round 4 part 7', () => {
+  it('no longer shows the "Creating journeys..." line', () => {
+    render(<Footer contact={contact} />);
+    expect(screen.queryByText(/Creating journeys that touch your soul/)).not.toBeInTheDocument();
+  });
+
+  it('shows both phone numbers as tel: links, the CRM one first', () => {
+    render(<Footer contact={contact} />);
+    const phones = screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('tel:'));
+    expect(phones.map((link) => link.getAttribute('href'))).toEqual([`tel:${contact.phoneTel}`, 'tel:+919157249840']);
+    expect(phones[1]).toHaveTextContent('+91 91572 49840');
+  });
+});
