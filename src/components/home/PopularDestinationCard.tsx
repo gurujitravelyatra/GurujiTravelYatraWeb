@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Clock } from 'lucide-react';
+import { ArrowRight, CalendarDays, Clock } from 'lucide-react';
 
 import type { CrmTourCard } from '@/server/crm/types';
 import { formatTourDuration } from '@/lib/duration';
@@ -10,6 +10,20 @@ import { TourPrice } from '@/components/ui/tour-price';
 
 export interface PopularDestinationCardProps {
   tour: CrmTourCard;
+  /**
+   * Round 4, Part 9: on /group-tours each card is one fixed departure — its
+   * date (`YYYY-MM-DD` from `GET /public/departures`) shows in the meta row.
+   */
+  departureDate?: string;
+}
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+/** `2026-07-10` -> `10 Jul 2026` (written out, not `toLocaleDateString`, so it never depends on the runtime's ICU data or time zone). Anything else is shown as given. */
+export function formatDepartureDate(date: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
+  const month = match ? SHORT_MONTHS[Number(match[2]) - 1] : undefined;
+  return match && month ? `${Number(match[3])} ${month} ${match[1]}` : date;
 }
 
 /**
@@ -30,7 +44,7 @@ export interface PopularDestinationCardProps {
  * group-size/group-friendly flag anywhere in the contract), so it is
  * omitted entirely rather than invented or always-shown.
  */
-export function PopularDestinationCard({ tour }: PopularDestinationCardProps) {
+export function PopularDestinationCard({ tour, departureDate }: PopularDestinationCardProps) {
   const priceLabel = formatCrmPrice(tour.price);
   const durationLabel = formatTourDuration(tour.durationDays, tour.durationNights);
 
@@ -70,9 +84,17 @@ export function PopularDestinationCard({ tour }: PopularDestinationCardProps) {
       </span>
 
       <span className="flex flex-1 flex-col p-4 sm:p-5">
-        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-redux-ink-mute">
-          <Clock size={14} className="text-redux-crimson" />
-          {durationLabel}
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold text-redux-ink-mute">
+          <span className="flex items-center gap-1.5">
+            <Clock size={14} className="text-redux-crimson" />
+            {durationLabel}
+          </span>
+          {departureDate && (
+            <span className="flex items-center gap-1.5">
+              <CalendarDays size={14} className="text-redux-crimson" />
+              {formatDepartureDate(departureDate)}
+            </span>
+          )}
         </span>
         {/*
           Round 4, Part 1b: title + the line under it in the marketing font.

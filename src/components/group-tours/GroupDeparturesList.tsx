@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 
 import type { CrmDeparturesTourCard } from '@/server/crm/types';
 import { cn } from '@/lib/utils';
-import { GroupDepartureCard } from './GroupDepartureCard';
+import { TourCardGrid } from '@/components/home/TourCardGrid';
+import { DepartureActions } from './DepartureActions';
 
 export interface GroupDeparturesListProps {
   departures: CrmDeparturesTourCard[];
@@ -58,11 +59,18 @@ export function GroupDeparturesList({ departures, months }: GroupDeparturesListP
         </div>
 
         {filtered.length > 0 ? (
-          <div className="flex flex-col gap-5">
-            {filtered.map((departure) => (
-              <GroupDepartureCard key={`${departure.slug}-${departure.departureDate}`} departure={departure} />
-            ))}
-          </div>
+          // Round 4, Part 9: the home page's tour card, one per fixed departure (its date in the meta row).
+          // "Reserve a Seat" / "Get Brochure" sit under each card (`DepartureActions`): a whole-card link cannot hold buttons.
+          <TourCardGrid
+            data-testid="group-departures-grid"
+            label="Upcoming group departures"
+            items={filtered.map((departure) => ({
+              key: `${departure.slug}-${departure.departureDate}`,
+              tour: departure,
+              departureDate: departure.departureDate,
+              actions: <DepartureActions departure={departure} />,
+            }))}
+          />
         ) : (
           <p className="rounded-14 border border-dashed border-gty-border-8 bg-gty-surface-3 px-5 py-8 text-center text-14 text-gty-subtle">
             No departures match this month yet.

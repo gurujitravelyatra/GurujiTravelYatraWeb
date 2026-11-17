@@ -5,9 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import type { CrmCategory, CrmTourCard } from '@/server/crm/types';
-import { PackageCard } from '@/components/cards/PackageCard';
-import { gridColumnsForCount } from '@/lib/card-grid';
-import { cn } from '@/lib/utils';
+import { TourCardGrid } from '@/components/home/TourCardGrid';
 import { PackagesFilterBar } from './PackagesFilterBar';
 
 export type TourScope = 'Domestic' | 'International' | 'All';
@@ -100,11 +98,12 @@ export function PackagesCatalogue({
             No journeys match this filter yet.
           </p>
         ) : (
-          <div data-testid="packages-grid" className={cn('grid gap-5', gridColumnsForCount(tours.length))}>
-            {tours.map((tour) => (
-              <PackageCard key={tour.slug} tour={tour} />
-            ))}
-          </div>
+          // Round 4, Part 9: the home page's tour card, in the shared full-list grid.
+          <TourCardGrid
+            data-testid="packages-grid"
+            label="Tour packages"
+            items={tours.map((tour) => ({ key: tour.slug, tour }))}
+          />
         )}
 
         {totalPages > 1 && (

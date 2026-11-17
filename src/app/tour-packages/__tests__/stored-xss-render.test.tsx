@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server.node';
 
-import { PackageCard } from '@/components/cards/PackageCard';
+import { PopularDestinationCard } from '@/components/home/PopularDestinationCard';
 import { isSafeMediaUrl } from '@/lib/cloudinary-url';
 import type { CrmTourDetail } from '@/server/crm/types';
 
@@ -137,7 +137,7 @@ describe('a tour whose CRM response is full of XSS payloads', () => {
   });
 
   it('renders a package card a browser will execute nothing from', () => {
-    expect(executableFindings(renderToStaticMarkup(<PackageCard tour={PLANTED} />))).toEqual([]);
+    expect(executableFindings(renderToStaticMarkup(<PopularDestinationCard tour={PLANTED} />))).toEqual([]);
   });
 
   it('escapes the payload into visible text rather than dropping it silently', async () => {

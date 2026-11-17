@@ -60,9 +60,9 @@ describe('GroupDeparturesList', () => {
 
     await user.click(screen.getByRole('button', { name: '2026-07' }));
 
-    expect(screen.getByRole('heading', { name: 'July Departure One' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'July Departure Two' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'August Departure' })).not.toBeInTheDocument();
+    expect(screen.getByText('July Departure One')).toBeInTheDocument();
+    expect(screen.getByText('July Departure Two')).toBeInTheDocument();
+    expect(screen.queryByText('August Departure')).not.toBeInTheDocument();
   });
 
   it('clicking "All Departures" restores every departure', async () => {
@@ -73,7 +73,7 @@ describe('GroupDeparturesList', () => {
     await user.click(screen.getByRole('button', { name: 'All Departures' }));
 
     for (const departure of departures) {
-      expect(screen.getByRole('heading', { name: departure.name })).toBeInTheDocument();
+      expect(screen.getByText(departure.name)).toBeInTheDocument();
     }
   });
 
@@ -93,5 +93,15 @@ describe('GroupDeparturesList', () => {
 
     await user.click(screen.getByRole('button', { name: '2026-09' }));
     expect(screen.getByText('No departures match this month yet.')).toBeInTheDocument();
+  });
+});
+
+describe('GroupDeparturesList, round 4 part 9', () => {
+  it('uses the shared home tour card in the full-list grid, with the departure date and reserve / brochure buttons', () => {
+    render(<GroupDeparturesList departures={departures} months={['2026-07', '2026-08']} />);
+    const grid = screen.getByRole('list', { name: 'Upcoming group departures' });
+    expect(grid).toHaveClass('grid-cols-1', 'md:grid-cols-2', 'lg:grid-cols-3', 'xl:grid-cols-4', 'max-w-[1320px]');
+    expect(screen.getAllByRole('link').length).toBeGreaterThanOrEqual(departures.length);
+    expect(screen.getAllByRole('button', { name: /Get Brochure/ })).toHaveLength(departures.length);
   });
 });
