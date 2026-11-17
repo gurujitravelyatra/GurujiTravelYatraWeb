@@ -14,6 +14,7 @@ import './globals.css';
 
 import { ModalProvider } from '@/components/modals/modal-context';
 import { ModalHost } from '@/components/modals/ModalHost';
+import { MotionPreferences } from '@/components/layout/MotionPreferences';
 import { getSite } from '@/server/crm/client';
 import { toSiteStatsSummary } from '@/lib/site-stats';
 
@@ -216,10 +217,12 @@ export default async function RootLayout({
           dependency chain (react-hook-form, zod, framer-motion, Radix
           Dialog) is fetched on first open rather than on every page load.
         */}
-        <ModalProvider>
-          {children}
-          <ModalHost happyTravellersLabel={happyTravellersLabel} />
-        </ModalProvider>
+        <MotionPreferences>
+          <ModalProvider>
+            {children}
+            <ModalHost happyTravellersLabel={happyTravellersLabel} />
+          </ModalProvider>
+        </MotionPreferences>
       </body>
     </html>
   );

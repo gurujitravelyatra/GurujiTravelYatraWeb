@@ -6,6 +6,7 @@ import { Award, Headset, MapPin, ShieldCheck, Soup, Users } from 'lucide-react';
 
 import type { SiteStatsSummary } from '@/lib/site-stats';
 import { CountUpStat } from './CountUpStat';
+import { FeatureBoxRow } from './FeatureBoxRow';
 import { Reveal } from './Reveal';
 
 /**
@@ -127,19 +128,13 @@ export function WhyGtyBand({ stats }: WhyGtyBandProps) {
         </h2>
       </Reveal>
 
-      <div className="mx-auto mt-12 grid max-w-[1320px] gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {pillars.map((pillar, index) => (
-          <Reveal key={pillar.title} delay={Math.min(index * 0.08, 0.32)} className={index === 4 ? 'col-span-2 h-full sm:col-span-1' : 'h-full'}>
-            <div className="group h-full rounded-3xl border border-stone-200/80 bg-redux-cream/60 p-6 text-center transition-all duration-400 hover:-translate-y-1.5 hover:border-redux-crimson/40 hover:bg-white hover:shadow-[0_25px_50px_-25px_rgba(127,18,22,0.35)]">
-              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-redux-crimson-tint text-redux-crimson ring-1 ring-redux-crimson/15 transition-all duration-400 group-hover:bg-redux-crimson group-hover:text-white group-hover:ring-redux-crimson">
-                {PILLAR_ICONS[index]}
-              </span>
-              <p className="mt-5 text-[15px] font-extrabold text-stone-900">{pillar.title}</p>
-              <p className="mt-2 text-[13px] leading-relaxed text-redux-ink-mute">{pillar.description}</p>
-            </div>
-          </Reveal>
-        ))}
-      </div>
+      {/* Round 4, Part 4: below 768px the five boxes are one horizontal scroll row (see `FeatureBoxRow`). */}
+      <FeatureBoxRow
+        label="Why travel with GTY"
+        items={pillars.map((pillar, index) => ({ key: `pillar-${index}`, icon: PILLAR_ICONS[index], ...pillar }))}
+        desktopGridClassName="md:grid-cols-2 lg:grid-cols-5"
+        className="mx-auto mt-12 max-w-[1320px]"
+      />
 
       {statCards.length > 0 && (
         <Reveal delay={0.1} className="mx-auto mt-12 max-w-[1320px]">
