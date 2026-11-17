@@ -15,9 +15,10 @@ export interface TourPriceProps {
  *
  * `formatCrmPrice` keeps its canonical "₹20,800" form (it is shared with
  * pages and tests that are not cards); the thin space is presentation, so it
- * is added here. If the active marketing font ever lacks the ₹ glyph, the
- * browser takes it from the next family in the `--font-marketing` stack
- * (Plus Jakarta Sans, then the system UI font) — never a missing-glyph box.
+ * is added here. Outfit (the default marketing font) has no ₹ glyph, so the
+ * browser takes the sign from the next family in the `--font-marketing`
+ * stack: Poppins, a matching geometric sans that has one — never a
+ * missing-glyph box or a system font.
  */
 export function TourPrice({ label, className }: TourPriceProps) {
   const hasRupee = label.startsWith('₹');
