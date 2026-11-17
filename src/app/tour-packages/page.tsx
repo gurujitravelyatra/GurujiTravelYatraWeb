@@ -7,6 +7,8 @@ import type { CrmCategory } from '@/server/crm/types';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { TourPackagesHero } from '@/components/tour-packages/TourPackagesHero';
 import { PackagesCatalogue } from '@/components/tour-packages/PackagesCatalogue';
+import { TripFinder } from '@/components/home/TripFinder';
+import { destinationSuggestionsFrom, monthNameFromKey, tabForCategory } from '@/lib/trip-finder-prefill';
 
 /**
  * CANONICAL — every filtered view of this route points back at the plain
@@ -114,12 +116,24 @@ export default async function TourPackagesPage({ searchParams }: TourPackagesPag
           page={toursResponse.page}
           pageSize={PAGE_SIZE}
           categories={categoryCounts.map((entry) => entry.category)}
-          places={places}
           months={departures.months}
           selectedCategory={category ?? 'All'}
-          selectedPlace={place ?? 'All'}
           selectedMonth={month ?? 'All'}
           selectedScope={scope}
+          finder={
+            // Round 4, Part 8: the shared Trip Finder replaces this page's old
+            // destination/month search. Pre-selects the tab of the current
+            // category filter and prefills the destination (the place filter's
+            // name) and month from the URL.
+            <TripFinder
+              destinationSuggestions={destinationSuggestionsFrom(places)}
+              initialTab={tabForCategory(category)}
+              initialDestination={places.find((entry) => entry.slug === place)?.name}
+              initialMonth={monthNameFromKey(month)}
+              className="w-full"
+              data-testid="listing-trip-finder"
+            />
+          }
         />
       </Suspense>
     </SiteShell>

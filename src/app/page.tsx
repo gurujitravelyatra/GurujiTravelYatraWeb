@@ -1,6 +1,7 @@
 import { getPlaces, getSite, getTours } from '@/server/crm/client';
 import { toSiteStatsSummary } from '@/lib/site-stats';
 import { resolveSiteContact } from '@/lib/site-contact';
+import { destinationSuggestionsFrom } from '@/lib/trip-finder-prefill';
 
 import { SiteShell } from '@/components/layout/SiteShell';
 import { Hero } from '@/components/home/Hero';
@@ -117,7 +118,7 @@ export default async function HomePage() {
   // Brief §B item 3 (2026-11-14): Trip Finder destination suggestions are
   // real CRM place names + states (`region`) — no tour titles (would need
   // a separate, unbounded fetch; see `resolveTripFinder`'s own header).
-  const destinationSuggestions = Array.from(new Set(places.flatMap((place) => [place.name, place.region])));
+  const destinationSuggestions = destinationSuggestionsFrom(places);
 
   return (
     <SiteShell activePath="/" pageLabel="Home">

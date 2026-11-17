@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ArrowRight, Calendar, Loader2, MapPin, Users } from 'lucide-react';
 
-import { tripFinderTabs } from '@/lib/trip-finder-tabs';
+import { tripFinderTabs, type TripFinderTabKey } from '@/lib/trip-finder-tabs';
 import { cn } from '@/lib/utils';
 
 /**
@@ -24,9 +24,18 @@ import { cn } from '@/lib/utils';
  * routing rules) — this component holds no routing logic of its own,
  * exactly as the brief asks ("do the routing on the server").
  */
-export interface TripFinderBarProps {
+export interface TripFinderProps {
   /** Real CRM place names + states (`CrmPlace.region`) for the destination `<datalist>` — never invented, never tour titles (would need a separate fetch; see `resolveTripFinder`'s own header). */
   destinationSuggestions: string[];
+  /** Round 4, Part 8: the tab selected on arrival (each listing page pre-selects its own). Defaults to the first tab. */
+  initialTab?: TripFinderTabKey;
+  /** Prefill from the page's URL filters — free text, a month NAME ("March"), a travellers option value. */
+  initialDestination?: string;
+  initialMonth?: string;
+  initialTravellers?: string;
+  /** Width/placement of the card. Defaults to the home page's centred `max-w-6xl`. */
+  className?: string;
+  'data-testid'?: string;
 }
 
 const MONTHS = [
@@ -57,12 +66,31 @@ interface TripFinderApiResult {
   monthMismatchNote?: string;
 }
 
-export function TripFinderBar({ destinationSuggestions }: TripFinderBarProps) {
+/**
+ * Round 4 (2026-11-18), Part 8 — this card is now SHARED: the home page's
+ * Trip Finder section (`TripFinderBar`) and the search on /tour-packages,
+ * /group-tours and /customize-tours are all this one component, with the
+ * same tabs, fields and routing (POST /api/trip-finder). A listing page only
+ * chooses the tab selected on arrival and prefills the fields from its own
+ * URL filters, so searching from a listing page lands on that listing,
+ * filtered by the server's usual rules.
+ */
+export function TripFinder({
+  destinationSuggestions,
+  initialTab,
+  initialDestination = '',
+  initialMonth = '',
+  initialTravellers = '2',
+  className = 'mx-auto max-w-6xl',
+  'data-testid': testId,
+}: TripFinderProps) {
   const router = useRouter();
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [destination, setDestination] = useState('');
-  const [month, setMonth] = useState('');
-  const [travellers, setTravellers] = useState('2');
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, tripFinderTabs.findIndex((tab) => tab.key === initialTab)));
+  const [destination, setDestination] = useState(initialDestination);
+  const [month, setMonth] = useState((MONTHS as readonly string[]).includes(initialMonth) ? initialMonth : '');
+  const [travellers, setTravellers] = useState(
+    TRAVELLER_OPTIONS.some((option) => option.value === initialTravellers) ? initialTravellers : '2'
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const datalistId = useId();
@@ -110,14 +138,13 @@ export function TripFinderBar({ destinationSuggestions }: TripFinderBarProps) {
   }
 
   return (
-    <section className="relative z-20 bg-redux-cream px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-      <motion.div
+    <motion.div
         initial={{ opacity: 0, y: 36 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        data-testid="section-3-trip-finder"
-        className="mx-auto max-w-6xl rounded-[2rem] border border-stone-200/80 bg-white p-5 shadow-[0_40px_80px_-40px_rgba(127,18,22,0.3)] sm:p-7"
+        data-testid={testId}
+        className={`${className} rounded-[2rem] border border-stone-200/80 bg-white p-5 shadow-[0_40px_80px_-40px_rgba(127,18,22,0.3)] sm:p-7`}
       >
         <div className="flex gap-1 overflow-x-auto border-b border-stone-100 pb-3 no-scrollbar sm:gap-2">
           {tripFinderTabs.map((tab, index) => (
@@ -219,7 +246,6 @@ export function TripFinderBar({ destinationSuggestions }: TripFinderBarProps) {
           {message ?? activeTab.hint}
         </p>
       </motion.div>
-    </section>
   );
 }
 

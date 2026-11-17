@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { PackagesFilterBar } from '../PackagesFilterBar';
-import type { CrmCategory, CrmPlace } from '@/server/crm/types';
+import type { CrmCategory } from '@/server/crm/types';
 
 // `PackagesCatalogue` (the real caller) always drops 'International' from
 // this prop before it reaches here — it is superseded by the "Destination
@@ -10,26 +10,6 @@ import type { CrmCategory, CrmPlace } from '@/server/crm/types';
 // `PackagesFilterBar` actually ever receives in the app, not the full CRM
 // taxonomy.
 const categories: CrmCategory[] = ['Spiritual', 'Adventure', 'Family', 'Group'];
-const places: CrmPlace[] = [
-  {
-    name: 'Maldives',
-    slug: 'maldives',
-    region: 'Indian Ocean',
-    description: 'd',
-    imageUrl: 'https://res.cloudinary.com/place-images/maldives.jpg',
-    showInCustomBuilder: true,
-    liveTourCount: 1,
-  },
-  {
-    name: 'Goa',
-    slug: 'goa',
-    region: 'West India',
-    description: 'd',
-    imageUrl: 'https://res.cloudinary.com/place-images/goa.jpg',
-    showInCustomBuilder: true,
-    liveTourCount: 2,
-  },
-];
 const months = ['2026-07', '2026-08'];
 
 /**
@@ -44,9 +24,6 @@ function renderBar(overrides: Partial<React.ComponentProps<typeof PackagesFilter
     categories,
     selectedCategory: 'All' as const,
     onSelectCategory: jest.fn(),
-    places,
-    selectedPlace: 'All' as const,
-    onSelectPlace: jest.fn(),
     months,
     selectedMonth: 'All' as const,
     onSelectMonth: jest.fn(),
@@ -127,19 +104,10 @@ describe('PackagesFilterBar', () => {
     expect(screen.getByText('3 of 12 journeys')).toBeInTheDocument();
   });
 
-  it('the destination select offers every CRM place and reports a real selection', async () => {
-    const user = userEvent.setup();
-    const { onSelectPlace } = renderBar();
-
-    const select = screen.getByLabelText('Destination');
-    expect(select).toBeEnabled();
-
-    await user.selectOptions(select, 'maldives');
-    expect(onSelectPlace).toHaveBeenCalledWith('maldives');
-
-    for (const place of places) {
-      expect(screen.getByRole('option', { name: place.name })).toBeInTheDocument();
-    }
+  // Round 4, Part 8: destination search moved to the shared Trip Finder.
+  it('has no destination select of its own any more', () => {
+    renderBar();
+    expect(screen.queryByLabelText('Destination')).not.toBeInTheDocument();
   });
 
   /**

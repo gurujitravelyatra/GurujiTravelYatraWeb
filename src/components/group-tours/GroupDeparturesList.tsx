@@ -32,7 +32,7 @@ export function GroupDeparturesList({ departures, months }: GroupDeparturesListP
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="relative z-[4] -mt-16 px-gx">
+      <div className="relative z-[4] px-gx">
         <div className="flex flex-col gap-4 rounded-20 bg-gty-white p-5 shadow-gty-header 860:flex-row 860:items-center">
           <div role="group" aria-label="Filter by departure month" className="flex flex-1 flex-wrap items-center gap-[10px]">
             <MonthChip label="All Departures" isActive={selectedMonth === 'All'} onClick={() => setSelectedMonth('All')} />

@@ -28,37 +28,17 @@ export function TripPlacesStep({ placeOptions, trip, onAdd }: TripPlacesStepProp
       <StepHeader
         step={1}
         title="Add Places to Your Trip"
-        subtitle="Search destinations, temples, cities or attractions you want to include."
+        // Round 4, Parts 8 / 10b: the disabled "Search a place... Add / Coming
+        // soon" field that sat here never worked and is removed; searching is
+        // the shared Trip Finder at the top of the page (Custom Trip tab), whose
+        // destination is added here as a stop when it names one of these places.
+        subtitle="Tap the places you want to include in your trip."
         trailing={
           <span className="inline-flex flex-none items-center whitespace-nowrap rounded-pill border border-gty-red-300 bg-gty-red-150 px-4 py-[9px] text-12-5 font-semibold text-gty-primary">
             Popular Destinations
           </span>
         }
       />
-
-      <div className="flex items-center gap-3 rounded-14 border border-dashed border-gty-border-8 bg-gty-surface-2 py-[7px] pl-[18px] pr-[7px]">
-        <span aria-hidden="true" className="flex flex-none text-gty-primary">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="flex-none">
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="M16 16l4.5 4.5" />
-          </svg>
-        </span>
-        <input
-          type="text"
-          disabled
-          aria-label="Search a place — temple, hill station or city (coming soon)"
-          placeholder="Search a place — temple, hill station, city…"
-          className="min-w-0 flex-1 bg-transparent text-14 text-gty-placeholder outline-none disabled:cursor-not-allowed"
-        />
-        <button
-          type="button"
-          disabled
-          className="flex flex-none cursor-not-allowed items-center gap-[9px] rounded-11 bg-gty-border-9 px-5 py-[11px] text-14 font-bold text-gty-white opacity-60"
-        >
-          Add <span aria-hidden="true" className="text-16">+</span>
-        </button>
-        <span className="flex-none pr-2 text-10 font-bold uppercase tracking-label text-gty-subtle">Coming soon</span>
-      </div>
 
       <div className="grid grid-cols-2 gap-3 640:grid-cols-3 860:grid-cols-4">
         {placeOptions.map((place) => {

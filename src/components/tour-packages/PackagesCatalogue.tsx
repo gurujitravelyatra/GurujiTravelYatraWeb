@@ -2,7 +2,9 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import type { CrmCategory, CrmPlace, CrmTourCard } from '@/server/crm/types';
+import type { ReactNode } from 'react';
+
+import type { CrmCategory, CrmTourCard } from '@/server/crm/types';
 import { PackageCard } from '@/components/cards/PackageCard';
 import { gridColumnsForCount } from '@/lib/card-grid';
 import { cn } from '@/lib/utils';
@@ -16,12 +18,12 @@ export interface PackagesCatalogueProps {
   page: number;
   pageSize: number;
   categories: CrmCategory[];
-  places: CrmPlace[];
   months: string[];
   selectedCategory: CrmCategory | 'All';
-  selectedPlace: string | 'All';
   selectedMonth: string | 'All';
   selectedScope: TourScope;
+  /** Round 4, Part 8: the shared Trip Finder, shown at the top (over the hero's bottom edge), above the filters. */
+  finder?: ReactNode;
 }
 
 /**
@@ -39,12 +41,11 @@ export function PackagesCatalogue({
   page,
   pageSize,
   categories,
-  places,
   months,
   selectedCategory,
-  selectedPlace,
   selectedMonth,
   selectedScope,
+  finder,
 }: PackagesCatalogueProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -76,14 +77,12 @@ export function PackagesCatalogue({
 
   return (
     <div>
-      <div className="relative z-[4] -mt-[70px] px-gx">
+      <div className="relative z-[4] -mt-[70px] flex flex-col gap-4 px-gx">
+        {finder}
         <PackagesFilterBar
           categories={categories.filter((category) => category !== 'International')}
           selectedCategory={selectedCategory}
           onSelectCategory={(category) => pushParams({ category: category === 'All' ? undefined : category })}
-          places={places}
-          selectedPlace={selectedPlace}
-          onSelectPlace={(place) => pushParams({ place: place === 'All' ? undefined : place })}
           months={months}
           selectedMonth={selectedMonth}
           onSelectMonth={(month) => pushParams({ month: month === 'All' ? undefined : month })}

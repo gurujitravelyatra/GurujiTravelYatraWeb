@@ -38,10 +38,8 @@ function renderPage(tours: CrmTourCard[] = [tour('a')]) {
         page={1}
         pageSize={12}
         categories={categories}
-        places={[]}
         months={[]}
         selectedCategory="All"
-        selectedPlace="All"
         selectedMonth="All"
         selectedScope="All"
       />

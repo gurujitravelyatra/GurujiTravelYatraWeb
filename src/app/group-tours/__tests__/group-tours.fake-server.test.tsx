@@ -12,6 +12,11 @@ jest.mock('@/components/layout/SiteShell', () => ({
   SiteShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
 }));
 
+// Round 4, Part 8: the page now renders the shared Trip Finder, which calls useRouter().
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn() }),
+}));
+
 jest.mock('@/components/modals/modal-context', () => ({
   useModal: () => ({ modal: null, openEnquiry: jest.fn(), openBrochure: jest.fn(), openGroupReservation: jest.fn(), close: jest.fn() }),
 }));

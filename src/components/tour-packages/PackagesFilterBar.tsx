@@ -1,6 +1,6 @@
 'use client';
 
-import type { CrmCategory, CrmPlace } from '@/server/crm/types';
+import type { CrmCategory } from '@/server/crm/types';
 import { cn } from '@/lib/utils';
 
 export type TourScope = 'Domestic' | 'International' | 'All';
@@ -9,9 +9,6 @@ export interface PackagesFilterBarProps {
   categories: CrmCategory[];
   selectedCategory: CrmCategory | 'All';
   onSelectCategory: (category: CrmCategory | 'All') => void;
-  places: CrmPlace[];
-  selectedPlace: string | 'All';
-  onSelectPlace: (place: string | 'All') => void;
   months: string[];
   selectedMonth: string | 'All';
   onSelectMonth: (month: string | 'All') => void;
@@ -39,9 +36,6 @@ export function PackagesFilterBar({
   categories,
   selectedCategory,
   onSelectCategory,
-  places,
-  selectedPlace,
-  onSelectPlace,
   months,
   selectedMonth,
   onSelectMonth,
@@ -68,30 +62,12 @@ export function PackagesFilterBar({
         ))}
       </div>
 
+      {/*
+        Round 4, Part 8: the destination search moved to the shared Trip
+        Finder above this card (it sets the same `place` URL filter); what is
+        left here are the listing's filters.
+      */}
       <div className="flex flex-wrap items-center gap-5 p-6">
-        <FieldFrame
-          label="Destination"
-          htmlFor="packages-place"
-          iconPath="M12 2c3.9 0 7 3.1 7 7 0 5.3-7 13-7 13S5 14.3 5 9c0-3.9 3.1-7 7-7zm0 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"
-        >
-          <div className="relative flex w-full items-center rounded-11 border border-gty-border-2 bg-gty-white">
-            <select
-              id="packages-place"
-              value={selectedPlace}
-              onChange={(event) => onSelectPlace(event.target.value)}
-              className="w-full appearance-none truncate rounded-11 bg-transparent px-[13px] py-[11px] pr-9 text-14 text-gty-ink-soft outline-none focus-visible:ring-2 focus-visible:ring-gty-primary"
-            >
-              <option value="All">All destinations</option>
-              {places.map((place) => (
-                <option key={place.slug} value={place.slug}>
-                  {place.name}
-                </option>
-              ))}
-            </select>
-            <ChevronGlyph className="pointer-events-none absolute right-[13px]" />
-          </div>
-        </FieldFrame>
-
         <FieldFrame
           label="Travel month"
           htmlFor="packages-month"

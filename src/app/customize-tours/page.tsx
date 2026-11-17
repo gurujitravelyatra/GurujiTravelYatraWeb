@@ -6,6 +6,8 @@ import { resolveSiteContact } from '@/lib/site-contact';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { CustomizeToursHero } from '@/components/customize-tours/CustomizeToursHero';
 import { TripBuilder } from '@/components/customize-tours/TripBuilder';
+import { TripFinder } from '@/components/home/TripFinder';
+import { destinationSuggestionsFrom } from '@/lib/trip-finder-prefill';
 import { NeedHelpCard } from '@/components/customize-tours/NeedHelpCard';
 import { ExploreDestinationsCard } from '@/components/customize-tours/ExploreDestinationsCard';
 import { WhyPlanBand } from '@/components/customize-tours/WhyPlanBand';
@@ -75,7 +77,25 @@ export default async function CustomizeToursPage({ searchParams }: CustomizeTour
   return (
     <SiteShell activePath="/customize-tours" pageLabel="Customized Tours">
       <CustomizeToursHero />
-      <TripBuilder placeOptions={placeOptions} whatsappUrl={contact.whatsappUrl} prefill={prefill}>
+      {/*
+        Round 4, Parts 8 and 10b: the shared Trip Finder replaces the trip
+        builder's old, never-working place search. Custom Trip tab
+        pre-selected; destination / month / travellers prefilled from the URL
+        (the same values the builder below is prefilled with).
+      */}
+      <div className="relative z-[4] px-gx pt-[18px]">
+        <TripFinder
+          destinationSuggestions={destinationSuggestionsFrom(places)}
+          initialTab="custom"
+          initialDestination={prefill.destination}
+          initialMonth={prefill.month}
+          initialTravellers={prefill.travellers}
+          className="w-full"
+          data-testid="listing-trip-finder"
+        />
+      </div>
+      {/* Keyed by the prefill: a new search from the Trip Finder above lands on this same route, and the builder must start again from the new values. */}
+      <TripBuilder key={JSON.stringify(prefill)} placeOptions={placeOptions} whatsappUrl={contact.whatsappUrl} prefill={prefill}>
         <NeedHelpCard contact={contact} />
         <ExploreDestinationsCard />
       </TripBuilder>

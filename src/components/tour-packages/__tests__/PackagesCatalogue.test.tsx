@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { PackagesCatalogue } from '../PackagesCatalogue';
-import type { CrmCategory, CrmPlace, CrmTourCard } from '@/server/crm/types';
+import type { CrmCategory, CrmTourCard } from '@/server/crm/types';
 
 const push = jest.fn();
 let currentSearchParams = new URLSearchParams();
@@ -30,17 +30,6 @@ function tour(slug: string, category: CrmCategory = 'Adventure'): CrmTourCard {
 }
 
 const categories: CrmCategory[] = ['Spiritual', 'Adventure', 'International'];
-const places: CrmPlace[] = [
-  {
-    name: 'Goa',
-    slug: 'goa',
-    region: 'West India',
-    description: 'd',
-    imageUrl: 'https://res.cloudinary.com/place-images/goa.jpg',
-    showInCustomBuilder: true,
-    liveTourCount: 1,
-  },
-];
 const months = ['2026-07'];
 
 function renderCatalogue(overrides: Partial<React.ComponentProps<typeof PackagesCatalogue>> = {}) {
@@ -52,10 +41,8 @@ function renderCatalogue(overrides: Partial<React.ComponentProps<typeof Packages
       page={1}
       pageSize={12}
       categories={categories}
-      places={places}
       months={months}
       selectedCategory="All"
-      selectedPlace="All"
       selectedMonth="All"
       selectedScope="All"
       {...overrides}
@@ -127,13 +114,12 @@ describe('PackagesCatalogue', () => {
     });
   });
 
-  it('selecting a place pushes a new URL with that place', async () => {
-    const user = userEvent.setup();
-    renderCatalogue();
-
-    await user.selectOptions(screen.getByLabelText('Destination'), 'goa');
-
-    expect(push).toHaveBeenCalledWith('/tour-packages?place=goa');
+  // Round 4, Part 8: the destination search is the shared Trip Finder now
+  // (passed in as `finder`); the filter card has no destination select.
+  it('renders the Trip Finder it is given above the filters, and no destination select of its own', () => {
+    renderCatalogue({ finder: <div data-testid="finder-slot" /> });
+    expect(screen.getByTestId('finder-slot')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Destination')).not.toBeInTheDocument();
   });
 
   it('selecting a month pushes a new URL with that month', async () => {
@@ -150,11 +136,11 @@ describe('PackagesCatalogue', () => {
     const user = userEvent.setup();
     renderCatalogue({ selectedCategory: 'International' });
 
-    await user.selectOptions(screen.getByLabelText('Destination'), 'goa');
+    await user.selectOptions(screen.getByLabelText('Travel month'), '2026-07');
 
     const [pushedUrl] = push.mock.calls[0] as [string];
     expect(pushedUrl).toContain('category=International');
-    expect(pushedUrl).toContain('place=goa');
+    expect(pushedUrl).toContain('month=2026-07');
   });
 
   it('Clear navigates back to the plain /tour-packages', async () => {

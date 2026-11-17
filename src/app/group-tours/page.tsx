@@ -6,6 +6,8 @@ import { matchesDestination } from '@/server/trip-finder/resolve';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { GroupToursHero } from '@/components/group-tours/GroupToursHero';
 import { GroupDeparturesList } from '@/components/group-tours/GroupDeparturesList';
+import { TripFinder } from '@/components/home/TripFinder';
+import { destinationSuggestionsFrom } from '@/lib/trip-finder-prefill';
 
 export const metadata: Metadata = {
   title: 'Group Tours',
@@ -65,7 +67,7 @@ export default async function GroupToursPage({ searchParams }: GroupToursPagePro
   const destination = firstValue(query.destination)?.trim();
   const note = firstValue(query.note);
 
-  const [{ departures }, places] = await Promise.all([getDepartures(), destination ? getPlaces() : Promise.resolve([])]);
+  const [{ departures }, places] = await Promise.all([getDepartures(), getPlaces()]);
   const groupDepartures = departures.filter((departure) => departure.category === 'Group');
 
   const visibleDepartures = destination
@@ -78,8 +80,22 @@ export default async function GroupToursPage({ searchParams }: GroupToursPagePro
   return (
     <SiteShell activePath="/group-tours" pageLabel="Group Tours">
       <GroupToursHero />
+      {/*
+        Round 4, Part 8: the shared Trip Finder (Group Tour tab pre-selected,
+        destination prefilled from the URL) sits over the hero's bottom edge,
+        where the month filter card used to; that filter now follows below.
+      */}
+      <div className="relative z-[4] -mt-16 mb-5 px-gx">
+        <TripFinder
+          destinationSuggestions={destinationSuggestionsFrom(places)}
+          initialTab="group"
+          initialDestination={destination}
+          className="w-full"
+          data-testid="listing-trip-finder"
+        />
+      </div>
       {note && (
-        <div className="relative z-[4] -mt-8 px-gx">
+        <div className="relative z-[4] mb-5 px-gx">
           <p role="status" className="rounded-14 border border-gty-border-2 bg-gty-red-150 px-5 py-3 text-13-5 font-semibold text-gty-primary">
             {note}
           </p>

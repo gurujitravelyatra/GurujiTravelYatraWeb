@@ -35,6 +35,11 @@ import CustomizeToursPage from '../page';
  * tour count here" requirement) so they stay fixed.
  */
 
+// Round 4, Part 8: the page now renders the shared Trip Finder, which calls useRouter().
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn() }),
+}));
+
 jest.mock('@/components/modals/modal-context', () => ({
   useModal: () => ({ modal: null, openEnquiry: jest.fn(), openBrochure: jest.fn(), close: jest.fn() }),
 }));
@@ -117,7 +122,10 @@ describe('/customize-tours against the real-shaped Kedarnath payload', () => {
     const element = await CustomizeToursPage({ searchParams: emptySearchParams() });
     const html = renderToStaticMarkup(element);
 
-    expect(html).not.toContain('Kedarnath');
+    // Round 4, Part 8: the shared Trip Finder above the builder suggests every
+    // CRM place by name (same as on the home page), so the check is on the
+    // builder's own place grid.
+    expect(html).not.toContain('Add Kedarnath to your trip');
   });
 
   it('renders successfully with an entirely empty places list, not a crash', async () => {
