@@ -23,7 +23,7 @@ describe('PackageCard', () => {
     render(<PackageCard tour={baseTour} />);
 
     expect(screen.getByText('Spiti Valley Circuit')).toBeInTheDocument();
-    expect(screen.getByText('₹42,500')).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.classList.contains('font-marketing') === true && el.textContent === '₹ 42,500')).toBeInTheDocument();
     expect(screen.getByText('9 Days 8 Nights')).toBeInTheDocument();
     expect(screen.getByText('Adventure')).toBeInTheDocument();
   });

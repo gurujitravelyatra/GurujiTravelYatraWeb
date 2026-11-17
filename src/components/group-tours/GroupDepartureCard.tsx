@@ -3,6 +3,7 @@
 import type { CrmDeparturesTourCard } from '@/server/crm/types';
 import { PhotoPlaceholder } from '@/components/ui/photo-placeholder';
 import { PriceOnRequest } from '@/components/ui/price-on-request';
+import { TourPrice } from '@/components/ui/tour-price';
 import { Button } from '@/components/ui/button';
 import { useModal } from '@/components/modals/modal-context';
 import { formatCrmPrice } from '@/lib/rupees';
@@ -53,7 +54,7 @@ export function GroupDepartureCard({ departure }: GroupDepartureCardProps) {
       <div className="flex min-w-[300px] flex-1 flex-col gap-[14px] p-3 pr-0">
         <div className="flex flex-wrap items-start justify-between gap-[14px]">
           <div className="flex min-w-[240px] flex-1 flex-col gap-[9px]">
-            <h3 className="text-21 font-extrabold leading-[1.2] text-gty-ink">{departure.name}</h3>
+            <h3 className="font-marketing text-21 font-semibold leading-[1.2] text-gty-ink">{departure.name}</h3>
             <div className="flex flex-wrap gap-5 text-13 text-gty-body">
               <MetaItem icon={<CalendarIcon />}>{departure.departureDate}</MetaItem>
               <MetaItem icon={<ClockIcon />}>
@@ -72,7 +73,7 @@ export function GroupDepartureCard({ departure }: GroupDepartureCardProps) {
           <div className="flex min-w-[170px] flex-none flex-col items-end gap-[3px]">
             {priceLabel ? (
               <span className="flex items-baseline gap-[10px]">
-                <span className="text-27 font-extrabold text-gty-primary">{priceLabel}</span>
+                <TourPrice label={priceLabel} className="text-27 text-gty-primary" />
                 <span className="flex flex-col text-left">
                   <span className="text-12 text-gty-body">Per Person</span>
                 </span>

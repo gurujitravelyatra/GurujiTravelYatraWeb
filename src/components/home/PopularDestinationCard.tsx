@@ -6,6 +6,7 @@ import { formatTourDuration } from '@/lib/duration';
 import { formatCrmPrice } from '@/lib/rupees';
 import { PhotoPlaceholder } from '@/components/ui/photo-placeholder';
 import { PriceOnRequest } from '@/components/ui/price-on-request';
+import { TourPrice } from '@/components/ui/tour-price';
 
 export interface PopularDestinationCardProps {
   tour: CrmTourCard;
@@ -73,13 +74,21 @@ export function PopularDestinationCard({ tour }: PopularDestinationCardProps) {
           <Clock size={14} className="text-redux-crimson" />
           {durationLabel}
         </span>
-        <span className="mt-2 line-clamp-2 font-redux-display text-xl font-semibold leading-snug text-stone-900 transition-colors duration-300 group-hover:text-redux-crimson">
+        {/*
+          Round 4, Part 1b: title + the line under it in the marketing font.
+          The CRM tour card has no subtitle/tagline field; the line under the
+          title is the tour's own `shortDescription` (real CRM text, as before),
+          and renders nothing when that is empty.
+        */}
+        <span className="mt-2 line-clamp-2 font-marketing text-xl font-semibold leading-snug text-stone-900 transition-colors duration-300 group-hover:text-redux-crimson">
           {tour.name}
         </span>
-        <span className="mt-1.5 line-clamp-2 text-sm text-redux-ink-mute">{tour.shortDescription}</span>
+        {tour.shortDescription && (
+          <span className="mt-1.5 line-clamp-2 font-marketing text-sm font-normal text-redux-ink-mute">{tour.shortDescription}</span>
+        )}
         <span className="mt-auto flex items-center justify-between border-t border-stone-100 pt-4">
           {priceLabel ? (
-            <span className="font-redux-display text-xl font-semibold tracking-tight text-redux-crimson">{priceLabel}</span>
+            <TourPrice label={priceLabel} className="text-xl text-redux-crimson" />
           ) : (
             // The card is already one whole-card <Link> (BLOCKERS.md Decision
             // E keeps every other element non-interactive) — a nested <a>

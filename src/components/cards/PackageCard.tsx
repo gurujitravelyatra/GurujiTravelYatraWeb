@@ -5,6 +5,7 @@ import { formatTourDuration } from '@/lib/duration';
 import { formatCrmPrice } from '@/lib/rupees';
 import { PhotoPlaceholder } from '@/components/ui/photo-placeholder';
 import { PriceOnRequest } from '@/components/ui/price-on-request';
+import { TourPrice } from '@/components/ui/tour-price';
 
 export interface PackageCardProps {
   tour: CrmTourCard;
@@ -89,13 +90,13 @@ export function PackageCard({ tour }: PackageCardProps) {
           </span>
           {durationLabel}
         </span>
-        <span className="text-19 font-extrabold leading-[1.2] tracking-tightest text-gty-ink">{tour.name}</span>
-        <span className="text-14 leading-[1.4] text-gty-body">{tour.shortDescription}</span>
+        <span className="font-marketing text-19 font-semibold leading-[1.2] text-gty-ink">{tour.name}</span>
+        {tour.shortDescription && <span className="font-marketing text-14 font-normal leading-[1.4] text-gty-body">{tour.shortDescription}</span>}
         <span className="mt-1 h-px bg-gty-border-4" />
         <span className="flex items-center justify-between gap-[10px] pt-2">
           {priceLabel ? (
             <span className="flex items-baseline gap-[9px]">
-              <span className="text-23 font-extrabold text-gty-primary">{priceLabel}</span>
+              <TourPrice label={priceLabel} className="text-23 text-gty-primary" />
             </span>
           ) : (
             // The card is already one whole-card <Link> (BLOCKERS.md Decision

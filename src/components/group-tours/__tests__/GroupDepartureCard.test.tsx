@@ -59,7 +59,7 @@ describe('GroupDepartureCard', () => {
     expect(screen.getByRole('heading', { name: bookable.name })).toBeInTheDocument();
     expect(screen.getByText(bookable.departureDate)).toBeInTheDocument();
     expect(screen.getByText('6 Days 5 Nights')).toBeInTheDocument();
-    expect(screen.getByText('₹25,000')).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.classList.contains('font-marketing') === true && el.textContent === '₹ 25,000')).toBeInTheDocument();
     expect(screen.getByText('8 seats left')).toBeInTheDocument();
   });
 

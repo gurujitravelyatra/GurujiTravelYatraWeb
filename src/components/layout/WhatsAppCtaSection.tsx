@@ -77,7 +77,7 @@ export function WhatsAppCtaSection({ contact }: WhatsAppCtaSectionProps) {
               </p>
               <a
                 href={`tel:${contact.phoneTel}`}
-                className="mt-3 block font-redux-display text-2xl font-semibold text-stone-900 transition-colors hover:text-redux-crimson sm:text-3xl"
+                className="mt-3 block font-marketing text-2xl font-semibold tabular-nums text-stone-900 transition-colors hover:text-redux-crimson sm:text-3xl"
               >
                 {contact.phoneDisplay}
               </a>
