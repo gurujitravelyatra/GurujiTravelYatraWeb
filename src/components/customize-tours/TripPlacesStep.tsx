@@ -10,11 +10,15 @@ import { StepHeader } from './StepHeader';
 export interface TripPlacesStepProps {
   placeOptions: CrmPlace[];
   trip: TripStop[];
-  onAdd: (place: CrmPlace) => void;
+  /** Round 4, Part 10b: adds the place, or takes it out again when it is already in the route. */
+  onToggle: (place: CrmPlace) => void;
 }
 
 /**
- * Export lines 584-605 ("Add Places to Your Trip"). The search field + "Add"
+ * Export lines 584-605 ("Add Places to Your Trip"). Round 4: the inert search
+ * field is gone (see below) and each place card is a real toggle: tap to add,
+ * tap again to take it out of the route (the badge shows ✓ while added).
+ * Historical note — the search field + "Add"
  * button are `onClick="{{ noop }}"` in the export — per the task brief this
  * stays inert, rendered as disabled native controls (screen readers announce
  * the disabled state) rather than invented search behaviour. "Popular
@@ -22,7 +26,7 @@ export interface TripPlacesStepProps {
  * that way here. The place grid comes from `tripPlaceOptions`
  * (places.fixture.ts) — real data, not invented.
  */
-export function TripPlacesStep({ placeOptions, trip, onAdd }: TripPlacesStepProps) {
+export function TripPlacesStep({ placeOptions, trip, onToggle }: TripPlacesStepProps) {
   return (
     <div className="flex flex-col gap-4">
       <StepHeader
@@ -48,8 +52,8 @@ export function TripPlacesStep({ placeOptions, trip, onAdd }: TripPlacesStepProp
               key={place.slug}
               type="button"
               aria-pressed={isAdded}
-              aria-label={isAdded ? `${place.name} added to your trip` : `Add ${place.name} to your trip`}
-              onClick={() => onAdd(place)}
+              aria-label={`Add ${place.name} to your trip`}
+              onClick={() => onToggle(place)}
               className="flex flex-col overflow-hidden rounded-12 border border-gty-border-4 bg-gty-white text-left transition-shadow duration-gty-fast ease-gty hover:shadow-gty-sm"
             >
               <span className="relative block h-[88px] w-full flex-none">
@@ -61,7 +65,7 @@ export function TripPlacesStep({ placeOptions, trip, onAdd }: TripPlacesStepProp
                     isAdded ? 'bg-gty-primary text-gty-white' : 'bg-gty-white/90 text-gty-primary shadow-gty-xs'
                   )}
                 >
-                  +
+                  {isAdded ? '✓' : '+'}
                 </span>
               </span>
               <span className="truncate px-2 py-3 text-center text-13 font-semibold text-gty-ink">{place.name}</span>

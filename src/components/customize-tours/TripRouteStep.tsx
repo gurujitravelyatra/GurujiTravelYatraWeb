@@ -9,6 +9,9 @@ export interface TripRouteStepProps {
   onMoreNights: (slug: string) => void;
   onLessNights: (slug: string) => void;
   onRemove: (slug: string) => void;
+  /** Round 4, Part 10b: the subtitle always promised "reorder"; these make it true. */
+  onMoveUp: (slug: string) => void;
+  onMoveDown: (slug: string) => void;
 }
 
 /**
@@ -17,7 +20,7 @@ export interface TripRouteStepProps {
  * disables the −/+ chips at the clamp boundaries so the limits are visible,
  * not just silently enforced.
  */
-export function TripRouteStep({ trip, onClearAll, onMoreNights, onLessNights, onRemove }: TripRouteStepProps) {
+export function TripRouteStep({ trip, onClearAll, onMoreNights, onLessNights, onRemove, onMoveUp, onMoveDown }: TripRouteStepProps) {
   return (
     <div className="flex flex-col gap-4">
       <StepHeader
@@ -82,6 +85,16 @@ export function TripRouteStep({ trip, onClearAll, onMoreNights, onLessNights, on
                   ariaLabel={`Add one night to ${stop.name}`}
                 >
                   + night
+                </RouteChip>
+                <RouteChip onClick={() => onMoveUp(stop.slug)} disabled={index === 0} ariaLabel={`Move ${stop.name} earlier in the route`}>
+                  <span aria-hidden="true">&#8593;</span>
+                </RouteChip>
+                <RouteChip
+                  onClick={() => onMoveDown(stop.slug)}
+                  disabled={index === trip.length - 1}
+                  ariaLabel={`Move ${stop.name} later in the route`}
+                >
+                  <span aria-hidden="true">&#8595;</span>
                 </RouteChip>
                 <RouteChip onClick={() => onRemove(stop.slug)} ariaLabel={`Remove ${stop.name} from your trip`}>
                   Remove

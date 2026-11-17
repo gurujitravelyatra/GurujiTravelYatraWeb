@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { getPlaces, getSite } from '@/server/crm/client';
 import { resolveSiteContact } from '@/lib/site-contact';
+import { toSiteStatsSummary } from '@/lib/site-stats';
 
 import { SiteShell } from '@/components/layout/SiteShell';
 import { CustomizeToursHero } from '@/components/customize-tours/CustomizeToursHero';
@@ -99,7 +100,7 @@ export default async function CustomizeToursPage({ searchParams }: CustomizeTour
         <NeedHelpCard contact={contact} />
         <ExploreDestinationsCard />
       </TripBuilder>
-      <WhyPlanBand />
+      <WhyPlanBand yearsExperience={toSiteStatsSummary(site.settings).yearsExperience} />
     </SiteShell>
   );
 }

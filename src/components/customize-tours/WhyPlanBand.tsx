@@ -1,73 +1,76 @@
+import { Award, BadgeIndianRupee, Headset, Route } from 'lucide-react';
+
+import { FeatureBoxRow } from '@/components/home/FeatureBoxRow';
+import { Reveal } from '@/components/home/Reveal';
+
+export interface WhyPlanBandProps {
+  /** The CRM's own "years of experience" figure ("8+"), the same one the home page shows. Absent -> the line says so without a number. */
+  yearsExperience?: string;
+}
+
 /**
- * Export lines 713-720, the closing band on the `isCustom` screen. Server
- * Component — purely decorative/static, no interactivity. Icons copied
- * verbatim from the export's inline `<svg>`s.
+ * Round 4 (2026-11-18), Part 10c — "Why Plan With Guruji", rebuilt to look
+ * and behave like the home page's "Why Travel With GTY?" section:
+ *  - same section spacing and 1320px container as the home sections;
+ *  - same heading treatment: the dashed-rule eyebrow, then the display
+ *    heading with the red italic accent on the last word. The old
+ *    handwritten "Your Journey, Our Responsibility" script line did not fit
+ *    that style; its words are kept as the eyebrow instead;
+ *  - the same cream feature boxes through the shared `FeatureBoxRow`: four in
+ *    one row on desktop, the snapping scroll row with the centre-raise and
+ *    dots below 768px (Part 4).
+ *
+ * Icons are line icons from the set the home boxes use (lucide). The old
+ * glyphs were filled shapes, and two boxes shared the same "people" glyph.
  */
-const WHY_CELLS: ReadonlyArray<{ label: [string, string]; path: React.ReactNode }> = [
-  {
-    label: ['Personalized', 'Itineraries'],
-    path: (
-      <>
-        <circle cx="9" cy="7.5" r="3" />
-        <circle cx="17" cy="9" r="2.4" />
-        <path d="M3 20c0-3.6 2.6-5.8 6-5.8s6 2.2 6 5.8H3zM16 20c0-2.4-.7-4.1-1.9-5.2 3.4-.6 6.9 1.1 6.9 5.2h-5z" />
-      </>
-    ),
-  },
-  {
-    label: ['Best Price', 'Guarantee'],
-    path: <path d="M11 2l9 9-9 9-9-9V4a2 2 0 0 1 2-2h7zm-4 3.4A1.6 1.6 0 1 0 7 8.6a1.6 1.6 0 0 0 0-3.2z" />,
-  },
-  {
-    label: ['Trusted Travel', 'Experts'],
-    path: (
-      <>
-        <circle cx="9" cy="7.5" r="3" />
-        <circle cx="17" cy="9" r="2.4" />
-        <path d="M3 20c0-3.6 2.6-5.8 6-5.8s6 2.2 6 5.8H3zM16 20c0-2.4-.7-4.1-1.9-5.2 3.4-.6 6.9 1.1 6.9 5.2h-5z" />
-      </>
-    ),
-  },
-  {
-    label: ['24/7', 'Support'],
-    path: <path d="M12 3a8 8 0 0 0-8 8v5a2 2 0 0 0 2 2h2v-8H6v1a6 6 0 1 1 12 0v-1h-2v8h2a2 2 0 0 0 2-2v-5a8 8 0 0 0-8-8z" />,
-  },
-];
+export function WhyPlanBand({ yearsExperience }: WhyPlanBandProps) {
+  const items = [
+    {
+      key: 'personalized-itineraries',
+      icon: <Route size={22} aria-hidden="true" />,
+      title: 'Personalized Itineraries',
+      description: 'Every trip planned around your dates, pace and budget',
+    },
+    {
+      key: 'best-price-guarantee',
+      icon: <BadgeIndianRupee size={22} aria-hidden="true" />,
+      title: 'Best Price Guarantee',
+      description: 'Clear pricing with no hidden costs',
+    },
+    {
+      key: 'trusted-travel-experts',
+      icon: <Award size={22} aria-hidden="true" />,
+      title: 'Trusted Travel Experts',
+      // The figure is the CRM's (as on the home page), never a typed-in number.
+      description: yearsExperience ? `${yearsExperience} years of planning yatras and holidays` : 'Years of planning yatras and holidays',
+    },
+    {
+      key: 'support',
+      icon: <Headset size={22} aria-hidden="true" />,
+      title: '24/7 Support',
+      description: "We're with you before, during and after the trip",
+    },
+  ];
 
-export function WhyPlanBand() {
   return (
-    <div className="mx-gx mb-[30px] flex flex-wrap items-center gap-6 rounded-18 bg-gty-white p-[22px] shadow-gty-md 760:px-[26px]">
-      <h2 className="flex-[0_1_300px] min-w-[250px] border-r border-gty-border-6 pr-5 text-24 leading-[1.2] text-gty-ink">
-        Why Plan with <span className="text-gty-primary">Guruji Travel Yatra?</span>
-      </h2>
-
-      {WHY_CELLS.map(({ label, path }) => (
-        <span key={label.join(' ')} className="flex flex-1 min-w-[170px] items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex h-11 w-11 flex-none items-center justify-center rounded-pill bg-gty-red-150 text-gty-primary"
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" className="flex-none">
-              {path}
-            </svg>
-          </span>
-          <span className="flex flex-col leading-[1.3]">
-            <span className="text-13-5 font-semibold text-gty-ink-soft">{label[0]}</span>
-            <span className="text-13-5 text-gty-ink-soft">{label[1]}</span>
-          </span>
+    <section data-testid="section-why-plan" className="bg-white px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+      <Reveal className="text-center">
+        <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-widest2 text-redux-crimson sm:text-sm">
+          <span aria-hidden="true" className="h-px w-8 border-t-2 border-dashed border-redux-crimson/50" />
+          Your Journey, Our Responsibility
+          <span aria-hidden="true" className="h-px w-8 border-t-2 border-dashed border-redux-crimson/50" />
         </span>
-      ))}
+        <h2 className="mt-4 font-redux-display text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl">
+          Why Plan With <em className="italic text-redux-crimson">Guruji</em>
+        </h2>
+      </Reveal>
 
-      <span
-        aria-hidden="true"
-        className="flex-none border-l border-gty-border-6 pl-[14px] font-script text-22 leading-[1.15] text-gty-ink-soft"
-        style={{ transform: 'rotate(-5deg)' }}
-      >
-        Your Journey
-        <br />
-        Our Responsibility
-        <span className="mt-[2px] block h-[2px] w-[130px] rounded-[2px] bg-gty-primary" />
-      </span>
-    </div>
+      <FeatureBoxRow
+        label="Why plan with Guruji"
+        items={items}
+        desktopGridClassName="md:grid-cols-2 lg:grid-cols-4"
+        className="mx-auto mt-12 max-w-[1320px]"
+      />
+    </section>
   );
 }

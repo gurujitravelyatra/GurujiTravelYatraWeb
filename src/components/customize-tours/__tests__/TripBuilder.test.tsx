@@ -85,7 +85,7 @@ describe('TripBuilder interaction', () => {
 
     expect(screen.getByText(`${placeA.region} · 2 nights`)).toBeInTheDocument();
     expect(screen.queryByText('No places added yet')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: `${placeA.name} added to your trip` })).toHaveAttribute('aria-pressed', 'true');
+    expect(addPlace(placeA.name)).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('+ night increases the count, capped at 9', async () => {
@@ -312,27 +312,6 @@ describe('TripBuilder — "Get My Custom Quote" carries the real trip', () => {
   });
 });
 
-describe('TripBuilder — Budget control and step-4 preference chips are inert', () => {
-  it('marks the Budget (Per Person) field aria-disabled with a visible "coming soon"', () => {
-    renderBuilder();
-
-    const budgetField = screen.getByTestId('ct-budget-field');
-    expect(budgetField).toHaveAttribute('aria-disabled', 'true');
-    expect(budgetField).toHaveTextContent(/coming soon/i);
-  });
-
-  it('renders all four step-4 preference chips disabled', () => {
-    renderBuilder();
-
-    const group = screen.getByRole('group', { name: 'Additional preferences (coming soon)' });
-    const chipLabels = ['Hotel Type', 'Food Preference', 'Vehicle Type', 'Special Requests'];
-
-    for (const label of chipLabels) {
-      const chip = within(group).getByRole('button', { name: `${label} — coming soon` });
-      expect(chip).toBeDisabled();
-    }
-  });
-});
 
 /**
  * Brief §B (2026-11-14): the Trip Finder (or a direct link) can hand this
@@ -387,5 +366,60 @@ describe('TripBuilder — Trip Finder prefill', () => {
     expect(screen.getByText('No places added yet')).toBeInTheDocument();
     expect(getSummaryValue('Travel Month')).toBe('Any month');
     expect(getSummaryValue('Travellers')).toBe('2 Adults');
+  });
+});
+
+describe('TripBuilder — round 4, part 10b: every control works', () => {
+  beforeEach(() => openCustomTrip.mockClear());
+
+  it('has no "coming soon" controls left (place search, budget, preference chips)', () => {
+    renderBuilder();
+    expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ct-budget-field')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Search a place/)).not.toBeInTheDocument();
+  });
+
+  it('a place card is a toggle: tapping an added place takes it out again', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+    await user.click(addPlace(placeA.name));
+    await user.click(addPlace(placeA.name));
+    expect(addPlace(placeA.name)).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('No places added yet')).toBeInTheDocument();
+  });
+
+  it('reorders the route with the move earlier / later buttons', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+    await user.click(addPlace(placeA.name));
+    await user.click(addPlace(placeB.name));
+    await user.click(screen.getByRole('button', { name: `Move ${placeB.name} earlier in the route` }));
+    const stops = screen.getAllByRole('listitem').map((item) => item.textContent ?? '');
+    expect(stops.findIndex((text) => text.includes(placeB.name))).toBeLessThan(stops.findIndex((text) => text.includes(placeA.name)));
+    expect(screen.getByRole('button', { name: `Move ${placeB.name} earlier in the route` })).toBeDisabled();
+  });
+
+  it('additional-preference chips can be selected and travel in the quote notes as a readable list', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+    const hotel = screen.getByRole('button', { name: 'Hotel Type' });
+    await user.click(hotel);
+    expect(hotel).toHaveAttribute('aria-pressed', 'true');
+    await user.type(screen.getByLabelText(/Hotel Type/), '3-star near the temple');
+    await user.click(screen.getByRole('button', { name: 'Vehicle Type' }));
+    await user.type(screen.getByLabelText('Any special requests?'), 'Wheelchair access');
+    await user.click(screen.getByRole('button', { name: /Get My Custom Quote/ }));
+    expect(openCustomTrip.mock.calls[0][0].notes).toBe(
+      'Additional preferences:\n- Hotel type: 3-star near the temple\n- Vehicle type\n\nWheelchair access'
+    );
+  });
+
+  it('unselecting a chip drops it from the notes', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+    await user.click(screen.getByRole('button', { name: 'Food Preference' }));
+    await user.click(screen.getByRole('button', { name: 'Food Preference' }));
+    await user.click(screen.getByRole('button', { name: /Get My Custom Quote/ }));
+    expect(openCustomTrip.mock.calls[0][0].notes).toBeUndefined();
   });
 });

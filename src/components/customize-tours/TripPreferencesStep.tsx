@@ -118,16 +118,12 @@ export function TripPreferencesStep({
             </div>
           </FieldSlot>
 
-          <FieldSlot label="Budget (Per Person)">
-            <span
-              aria-disabled="true"
-              data-testid="ct-budget-field"
-              className="flex w-full items-center justify-between gap-2 rounded-11 border border-dashed border-gty-border-2 bg-gty-surface-3 px-[13px] py-[12px] text-13-5 text-gty-placeholder"
-            >
-              <span className="truncate">Select budget</span>
-              <span className="flex-none text-10 font-bold uppercase tracking-label text-gty-subtle">Coming soon</span>
-            </span>
-          </FieldSlot>
+          {/*
+            Round 4, Part 10b: the "Budget (Per Person) — coming soon" field
+            that sat here is removed. It never held a value, and offering
+            budget bands would mean inventing price figures; the travel style
+            above is the price-tier signal the quote carries.
+          */}
         </div>
       </div>
     </div>

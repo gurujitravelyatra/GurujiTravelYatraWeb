@@ -12,6 +12,7 @@ import { TripPreferencesStep } from './TripPreferencesStep';
 import { AdditionalPreferencesStep } from './AdditionalPreferencesStep';
 import { TripSummaryCard } from './TripSummaryCard';
 import { defaultTravelStyle, TRAVEL_MONTHS, type TravelStyle } from './trip-constants';
+import { composeTripNotes, type PreferenceKey, type TripPreferences } from './trip-preferences';
 
 /**
  * Aliased to the lead payload's own stop type rather than re-declared, so the
@@ -104,15 +105,42 @@ export function TripBuilder({ placeOptions, whatsappUrl, children, prefill }: Tr
   const [adults, setAdults] = useState(initialAdults);
   const [childrenCount, setChildrenCount] = useState(0);
   const [notes, setNotes] = useState(initialNotes);
+  // Round 4, Part 10b: the additional-preference chips are real now (see `trip-preferences.ts`).
+  const [preferences, setPreferences] = useState<TripPreferences>({});
   const { openCustomTrip } = useModal();
 
-  const addPlace = (place: CrmPlace) => {
+  // Round 4, Part 10b: clicking a place that is already in the route takes it out again (the card is a toggle, `aria-pressed`).
+  const togglePlace = (place: CrmPlace) => {
     setTrip((current) =>
       current.some((stop) => stop.slug === place.slug)
-        ? current
+        ? current.filter((stop) => stop.slug !== place.slug)
         : current.concat([{ slug: place.slug, name: place.name, region: place.region, nights: DEFAULT_NIGHTS }])
     );
   };
+
+  // Round 4, Part 10b: the route promised "reorder" but had no way to do it.
+  const moveStop = (slug: string, delta: -1 | 1) => {
+    setTrip((current) => {
+      const from = current.findIndex((stop) => stop.slug === slug);
+      const to = from + delta;
+      if (from < 0 || to < 0 || to >= current.length) return current;
+      const next = current.slice();
+      [next[from], next[to]] = [next[to], next[from]];
+      return next;
+    });
+  };
+
+  const togglePreference = (key: PreferenceKey) =>
+    setPreferences((current) => {
+      const next = { ...current };
+      if (next[key] === undefined) next[key] = '';
+      else delete next[key];
+      return next;
+    });
+
+  const changePreference = (key: PreferenceKey, detail: string) => setPreferences((current) => ({ ...current, [key]: detail }));
+
+  const tripNotes = composeTripNotes(preferences, notes);
 
   const removePlace = (slug: string) => {
     setTrip((current) => current.filter((stop) => stop.slug !== slug));
@@ -164,7 +192,7 @@ export function TripBuilder({ placeOptions, whatsappUrl, children, prefill }: Tr
       travelMonth: travelMonth || undefined,
       adults,
       childrenCount,
-      notes: notes || undefined,
+      notes: tripNotes,
     });
   };
 
@@ -172,8 +200,10 @@ export function TripBuilder({ placeOptions, whatsappUrl, children, prefill }: Tr
     const message = trip.length
       ? `Hi Guruji Travel Yatra, I'd like a custom trip quote.\nRoute: ${routeSummary}\nDuration: ${tripHeadline}\nTravel style: ${travelStyle}\nTravel month: ${travelMonthLabel}\nTravellers: ${travellersText}`
       : "Hi Guruji Travel Yatra, I'd like help planning a custom trip.";
-    return `${whatsappUrl}?text=${encodeURIComponent(message)}`;
-  }, [trip.length, routeSummary, tripHeadline, travelStyle, travelMonthLabel, travellersText, whatsappUrl]);
+    // Round 4, Part 10b: the same preferences / special requests the quote carries.
+    const withNotes = tripNotes ? `${message}\n\n${tripNotes}` : message;
+    return `${whatsappUrl}?text=${encodeURIComponent(withNotes)}`;
+  }, [trip.length, routeSummary, tripHeadline, travelStyle, travelMonthLabel, travellersText, whatsappUrl, tripNotes]);
 
   return (
     <div className="flex flex-wrap items-start gap-[22px] px-gx pb-[26px] pt-[18px]">
@@ -181,13 +211,15 @@ export function TripBuilder({ placeOptions, whatsappUrl, children, prefill }: Tr
         className="flex min-w-[320px] flex-col gap-[30px] rounded-18 bg-gty-white p-[26px] shadow-gty-md"
         style={{ flex: '1.9 1 560px' }}
       >
-        <TripPlacesStep placeOptions={placeOptions} trip={trip} onAdd={addPlace} />
+        <TripPlacesStep placeOptions={placeOptions} trip={trip} onToggle={togglePlace} />
         <TripRouteStep
           trip={trip}
           onClearAll={clearTrip}
           onMoreNights={(slug) => changeNights(slug, 1)}
           onLessNights={(slug) => changeNights(slug, -1)}
           onRemove={removePlace}
+          onMoveUp={(slug) => moveStop(slug, -1)}
+          onMoveDown={(slug) => moveStop(slug, 1)}
         />
         <TripPreferencesStep
           travelStyle={travelStyle}
@@ -199,7 +231,13 @@ export function TripBuilder({ placeOptions, whatsappUrl, children, prefill }: Tr
           onChangeAdults={setAdults}
           onChangeChildren={setChildrenCount}
         />
-        <AdditionalPreferencesStep notes={notes} onChangeNotes={setNotes} />
+        <AdditionalPreferencesStep
+          notes={notes}
+          onChangeNotes={setNotes}
+          preferences={preferences}
+          onTogglePreference={togglePreference}
+          onChangePreference={changePreference}
+        />
       </div>
 
       <div className="flex min-w-[300px] flex-col gap-[18px]" style={{ flex: '1 1 330px' }}>
