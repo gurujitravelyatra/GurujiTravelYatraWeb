@@ -1,18 +1,26 @@
-import { FileText, Phone, UserRound, Zap } from 'lucide-react';
+import { Phone } from 'lucide-react';
 
 import type { SiteContact } from '@/lib/site-contact';
 import { Reveal } from '@/components/home/Reveal';
+import { WhatsAppPerkTiles } from './WhatsAppPerkTiles';
 
 export interface WhatsAppCtaSectionProps {
   contact: SiteContact;
 }
 
-const PERKS = [
-  { icon: <Zap size={17} aria-hidden="true" />, label: 'Quick Response' },
-  { icon: <UserRound size={17} aria-hidden="true" />, label: 'Personalized Assistance' },
-  { icon: <FileText size={17} aria-hidden="true" />, label: 'Get Itinerary & Quotes' },
-  { icon: <Phone size={17} aria-hidden="true" />, label: 'Travel Consultation' },
-] as const;
+/** The standard WhatsApp mark: green (#25D366) speech bubble, white handset. Decorative — the section's heading and buttons carry the meaning. */
+const WHATSAPP_LOGO = (
+  <svg viewBox="0 0 32 32" width="56" height="56" aria-hidden="true" data-testid="whatsapp-logo" className="block">
+    <path
+      fill="#25D366"
+      d="M16 3C8.8 3 3 8.8 3 16c0 2.3.6 4.5 1.7 6.4L3 29l6.8-1.7c1.9 1 4 1.6 6.2 1.6 7.2 0 13-5.8 13-13S23.2 3 16 3z"
+    />
+    <path
+      fill="#fff"
+      d="M23.3 21.2c-.3.9-1.8 1.7-2.5 1.8-.6.1-1.4.1-2.3-.2-3.6-1.2-6-4.7-6.2-4.9-.2-.3-1.5-2-1.5-3.9s1-2.8 1.3-3.2c.3-.4.7-.5 1-.5h.7c.2 0 .5 0 .8.6l1 2.4c.1.2.1.4 0 .6l-.4.7c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 1.7 1.3 2 1.4.2.1.4.1.6-.1l.9-1c.2-.2.4-.2.6-.1l2.3 1.1c.3.2.5.3.5.5.1.2.1.9-.4 1.6z"
+    />
+  </svg>
+);
 
 const WHATSAPP_ICON = (
   <svg viewBox="0 0 32 32" width="24" height="24" fill="currentColor" aria-hidden="true">
@@ -64,11 +72,18 @@ export function WhatsAppCtaSection({ contact }: WhatsAppCtaSectionProps) {
             <div>
               <p
                 aria-hidden="true"
-                className="pointer-events-none mb-5 origin-left -rotate-3 font-redux-display text-xl italic leading-tight text-redux-crimson/50 sm:text-2xl"
+                className="pointer-events-none mb-7 origin-left -rotate-3 font-redux-display text-xl italic leading-tight text-redux-crimson/50 sm:text-2xl"
               >
                 Journeys that stay forever
               </p>
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#25D366]/15 text-[#1DAA55]">{WHATSAPP_ICON}</span>
+              {/*
+                Round 4, Part 6a: the standard WhatsApp logo replaces the old
+                light-green tile (same 56px slot; the logo-only option was the
+                cleaner of the two, see design-review/round4/whatsapp-icon.png).
+                `mb-7` (was 5) keeps the tilted script line clear of it at every
+                width.
+              */}
+              {WHATSAPP_LOGO}
               <h2 className="mt-5 font-redux-display text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl">
                 Let&#39;s Plan Your <em className="italic text-redux-crimson">Next Journey!</em>
               </h2>
@@ -101,17 +116,7 @@ export function WhatsAppCtaSection({ contact }: WhatsAppCtaSectionProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3.5">
-              {PERKS.map((perk) => (
-                <div
-                  key={perk.label}
-                  className="rounded-2xl border border-stone-200/80 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-redux-crimson/30 hover:shadow-[0_18px_35px_-20px_rgba(127,18,22,0.35)]"
-                >
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-redux-crimson-tint text-redux-crimson">{perk.icon}</span>
-                  <p className="mt-3 text-[13px] font-bold leading-snug text-stone-800">{perk.label}</p>
-                </div>
-              ))}
-            </div>
+            <WhatsAppPerkTiles phoneTel={contact.phoneTel} />
           </div>
         </div>
       </Reveal>
