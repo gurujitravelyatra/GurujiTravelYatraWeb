@@ -42,7 +42,8 @@ describe('Part 3 — the WhatsApp contact box', () => {
   it('shows the four feature tiles in a 2 x 2 grid and stacks full-width buttons on mobile', () => {
     render(<WhatsAppCtaSection contact={contact} />);
 
-    const tile = screen.getByText('Quick Response').closest('div')!;
+    // Round 4, Part 6: the tiles are real buttons/links now.
+    const tile = screen.getByText('Quick Response').closest('button')!;
     expect(tile.parentElement).toHaveClass('grid', 'grid-cols-2');
     expect(tile.parentElement!.children).toHaveLength(4);
     expect(screen.getByRole('link', { name: 'Chat on WhatsApp' }).parentElement).toHaveClass('flex-col', 'sm:flex-row');
@@ -56,8 +57,9 @@ describe('Part 4 — the navbar logo on mobile', () => {
     const wordmark = screen.getByText('GURUJI TRAVEL YATRA');
     expect(wordmark).toHaveClass('whitespace-nowrap');
     expect(wordmark.parentElement!.className).not.toMatch(/\bhidden\b/);
-    // Desktop sizes are unchanged from 760px up.
-    expect(wordmark).toHaveClass('760:text-[15px]', '760:tracking-[0.06em]');
+    // Spacing is unchanged from 760px up.
+    // Round 4, Part 5: the text is ~12% larger (15px -> 17px from 760px up).
+    expect(wordmark).toHaveClass('760:text-[17px]', '760:tracking-[0.06em]');
   });
 });
 

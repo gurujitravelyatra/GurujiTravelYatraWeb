@@ -58,7 +58,9 @@ export function FeatureBoxRow({ items, label, desktopGridClassName, className }:
   // render the boxes invisible.
   useEffect(() => {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!reduce && window.matchMedia?.(MOBILE_QUERY).matches) setArmed(true);
+    if (reduce || !window.matchMedia?.(MOBILE_QUERY).matches) return;
+    const frame = window.requestAnimationFrame(() => setArmed(true));
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const measure = useCallback(() => {
