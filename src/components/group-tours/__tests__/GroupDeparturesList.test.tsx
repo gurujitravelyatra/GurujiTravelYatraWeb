@@ -100,7 +100,10 @@ describe('GroupDeparturesList, round 4 part 9', () => {
   it('uses the shared home tour card in the full-list grid, with the departure date and reserve / brochure buttons', () => {
     render(<GroupDeparturesList departures={departures} months={['2026-07', '2026-08']} />);
     const grid = screen.getByRole('list', { name: 'Upcoming group departures' });
-    expect(grid).toHaveClass('grid-cols-1', 'md:grid-cols-2', 'lg:grid-cols-3', 'xl:grid-cols-4', 'max-w-[1320px]');
+    expect(grid).toHaveClass('md:grid', 'md:grid-cols-2', 'lg:grid-cols-3', 'xl:grid-cols-4', 'max-w-[1320px]');
+    // Round 5, Part 5e: below 768px it is the home rows' swipe row.
+    expect(grid).toHaveClass('max-md:flex', 'max-md:snap-x', 'max-md:overflow-x-auto');
+    expect(grid.firstElementChild).toHaveClass('max-md:w-[clamp(230px,66vw,280px)]', 'max-md:snap-start');
     expect(screen.getAllByRole('link').length).toBeGreaterThanOrEqual(departures.length);
     expect(screen.getAllByRole('button', { name: /Get Brochure/ })).toHaveLength(departures.length);
   });

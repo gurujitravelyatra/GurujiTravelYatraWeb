@@ -71,9 +71,8 @@ function travellersOptionToAdults(travellers: string | undefined): number | unde
 /**
  * Owns all trip-builder state (export's `state.trip` / `state.tstyle` plus
  * the newly-real travel month and traveller count, product-spec §5.5) — one
- * client boundary so the builder steps and the summary card stay in sync,
- * same pattern as `PackagesCatalogue` owning the filter state for
- * `PackagesFilterBar` + the rails.
+ * client boundary so the builder steps and the summary card stay in sync
+ * (the removed `/tour-packages` catalogue used the same pattern).
  *
  * Nights: added at 2 (export line 1146), clamp 1..9 (export lines 1148-1149).
  * Dedupe is by `slug` (the export dedupes by `name`; slug is the same

@@ -29,7 +29,7 @@ jest.mock('@/components/layout/SiteShell', () => ({
 // `TripFinderBar` ('use client') calls useRouter() — outside a real App
 // Router context (this test calls the page function directly, no real
 // Next render tree), that throws. Same reason `tour-packages-list.fake-
-// server.test.tsx` mocks this for `PackagesCatalogue`.
+// server.test.tsx` mocks this for the Trip Finder.
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));

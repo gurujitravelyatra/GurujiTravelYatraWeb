@@ -15,8 +15,9 @@ export interface TourRailSectionProps {
   title: ReactNode;
   /** Accessible name of the row itself, e.g. "Explore India tours". */
   railLabel: string;
-  viewAllLabel: string;
-  viewAllHref: string;
+  /** The header's "View all" link. Round 5, Part 5: optional — /tour-packages shows every tour already, so it has none. */
+  viewAllLabel?: string;
+  viewAllHref?: string;
   tours: CrmTourCard[];
   /** True when the section has more published tours than `tours` holds — the row then ends with a "View all tours" card. */
   hasMore?: boolean;
@@ -187,13 +188,15 @@ export function TourRailSection({
             <h2 className={`${eyebrow ? 'mt-3 ' : ''}font-redux-display text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl`}>{title}</h2>
           </Reveal>
           <Reveal delay={0.1} className="flex items-center gap-3">
-            <Link
-              href={viewAllHref}
-              className="group inline-flex items-center gap-2 rounded-full border border-stone-300 px-5 py-2.5 text-sm font-bold text-stone-800 transition-all duration-300 hover:-translate-y-0.5 hover:border-redux-crimson hover:bg-redux-crimson hover:text-white"
-            >
-              {viewAllLabel}
-              <ArrowUpRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </Link>
+            {viewAllHref && viewAllLabel && (
+              <Link
+                href={viewAllHref}
+                className="group inline-flex items-center gap-2 rounded-full border border-stone-300 px-5 py-2.5 text-sm font-bold text-stone-800 transition-all duration-300 hover:-translate-y-0.5 hover:border-redux-crimson hover:bg-redux-crimson hover:text-white"
+              >
+                {viewAllLabel}
+                <ArrowUpRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+            )}
             {showArrows && (
               <span className="hidden items-center gap-2 md:flex">
                 <button
@@ -252,7 +255,7 @@ export function TourRailSection({
                 </Reveal>
               </li>
             ))}
-            {hasMore && (
+            {hasMore && viewAllHref && (
               <li className="w-[clamp(230px,66vw,280px)] flex-none snap-start md:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] xl:w-[calc((100%-3.75rem)/4)]">
                 <Link
                   href={viewAllHref}

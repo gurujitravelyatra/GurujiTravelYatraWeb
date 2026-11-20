@@ -1,15 +1,13 @@
 import { render, screen } from '@testing-library/react';
 
 import { TourPackagesHero } from '../TourPackagesHero';
-import { PackagesCatalogue } from '../PackagesCatalogue';
-import type { CrmCategory, CrmTourCard } from '@/server/crm/types';
+import { PackagesSections } from '../PackagesSections';
+import type { CrmTourCard } from '@/server/crm/types';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-
-const categories: CrmCategory[] = ['Spiritual', 'Adventure', 'International'];
 
 function tour(slug: string): CrmTourCard {
   return {
@@ -32,16 +30,12 @@ function renderPage(tours: CrmTourCard[] = [tour('a')]) {
   return render(
     <>
       <TourPackagesHero />
-      <PackagesCatalogue
-        tours={tours}
-        total={tours.length}
-        page={1}
-        pageSize={12}
-        categories={categories}
-        months={[]}
-        selectedCategory="All"
-        selectedMonth="All"
-        selectedScope="All"
+      <PackagesSections
+        indiaTours={tours}
+        internationalTours={[]}
+        activeFilters={[]}
+        customizeHref="/customize-tours"
+        finder={<div data-testid="finder" />}
       />
     </>
   );
@@ -73,11 +67,11 @@ describe('/tour-packages rendered copy claims nothing the product cannot back', 
     });
   }
 
-  it('keeps the claim it CAN back — the filters are real', () => {
+  it('keeps the claim it CAN back — the filters are real (Round 5: the Trip Finder is the search)', () => {
     renderPage();
 
     expect(screen.getByText(/Find your perfect trip with easy filters\./)).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Filter by travel category' })).toBeInTheDocument();
+    expect(screen.getByTestId('finder')).toBeInTheDocument();
   });
 
   it('quotes no hardcoded price bound — the old filter bar\'s readout field is gone entirely', () => {

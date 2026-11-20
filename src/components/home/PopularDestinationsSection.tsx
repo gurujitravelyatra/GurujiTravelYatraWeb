@@ -17,8 +17,7 @@ export interface PopularDestinationsSectionProps {
  * the layout, arrows and shadow-room rules. The first view on desktop is the
  * same 4 (xl) / 3 (lg) / 2 (md) cards at the same width and gap as the grid.
  *
- * `/tour-packages` still uses its own grid (`PackagesCatalogue.tsx`) and is
- * untouched.
+ * Round 5: `/tour-packages` renders these same two rows (`PackagesSections`).
  */
 export function PopularDestinationsSection({ tours, hasMore = false }: PopularDestinationsSectionProps) {
   return (
