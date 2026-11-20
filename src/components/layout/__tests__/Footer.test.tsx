@@ -73,7 +73,7 @@ describe('Footer', () => {
    * at a bare `#` stub). Instagram and WhatsApp are the only two social
    * links the business actually uses, and both resolve to a real URL.
    */
-  it('links Instagram and WhatsApp to their resolved contact URLs, and renders no other social button', () => {
+  it('links Instagram, Facebook and WhatsApp, and renders no other social button', () => {
     render(<Footer contact={contact} />);
 
     const instagram = screen.getByRole('link', { name: 'Instagram' });
@@ -84,7 +84,14 @@ describe('Footer', () => {
     expect(whatsapp).toHaveAttribute('href', contact.whatsappUrl);
     expect(whatsapp).toHaveAttribute('rel', 'noopener noreferrer');
 
-    for (const label of ['YouTube', 'Facebook', 'X (Twitter)', 'LinkedIn']) {
+    // Round 5, Part 3: Facebook is back, from the owner-given constant (no CRM field exists).
+    const facebook = screen.getByRole('link', { name: 'Guruji Travel Yatra on Facebook' });
+    expect(facebook).toHaveAttribute('href', 'https://www.facebook.com/gurujitravelyatra/');
+    expect(facebook).toHaveAttribute('target', '_blank');
+    expect(facebook).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(facebook.className).toBe(instagram.className);
+
+    for (const label of ['YouTube', 'X (Twitter)', 'LinkedIn']) {
       expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument();
     }
   });

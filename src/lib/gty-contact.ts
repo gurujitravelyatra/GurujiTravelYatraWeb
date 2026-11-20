@@ -20,6 +20,13 @@ export const GTY_INSTAGRAM_HANDLE = 'gurujitravelyatra';
 export const GTY_INSTAGRAM_URL = `https://www.instagram.com/${GTY_INSTAGRAM_HANDLE}/`;
 
 /**
+ * Round 5 (2026-11-21), Part 3 — given by the owner. The CRM site settings
+ * have no Facebook field (only `instagramUrl`), so this constant is the only
+ * source; read a CRM field first if one is added.
+ */
+export const GTY_FACEBOOK_URL = 'https://www.facebook.com/gurujitravelyatra/';
+
+/**
  * Round 4 (2026-11-18), Part 7b — the footer's SECOND phone number, given by
  * the owner. A constant for now (the CRM site settings have one phone field,
  * which keeps feeding the first number); move it to a CRM field if one is added.

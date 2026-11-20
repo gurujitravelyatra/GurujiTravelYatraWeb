@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Heart } from 'lucide-react';
 
 import type { SiteContact } from '@/lib/site-contact';
-import { GTY_SECOND_PHONE_DISPLAY, GTY_SECOND_PHONE_TEL } from '@/lib/gty-contact';
+import { GTY_FACEBOOK_URL, GTY_SECOND_PHONE_DISPLAY, GTY_SECOND_PHONE_TEL } from '@/lib/gty-contact';
 
 export interface FooterProps {
   /** Resolved by `SiteShell` from `GET /public/site` (with a static fallback) — see `resolveSiteContact`. */
@@ -206,7 +206,8 @@ function ContactRow({
  * completely — imports, config and all — because none of them were ever
  * real links (every one pointed at a bare `#` stub; see the removed
  * `TODO(social-links)` this file used to carry). Facebook was never backed
- * by a CRM field either, so it goes too. Instagram (`contact.instagramUrl`)
+ * by a CRM field either, so it went too (Round 5, Part 3: it is back, from
+ * the owner-given `GTY_FACEBOOK_URL`). Instagram (`contact.instagramUrl`)
  * and WhatsApp (`contact.whatsappUrl`) are the only two the business
  * actually uses, and both already resolve to a real URL via
  * `resolveSiteContact` (CRM value, falling back to the confirmed
@@ -220,6 +221,13 @@ const INSTAGRAM_ICON = (
   </svg>
 );
 
+/** Round 5, Part 3: the standard Facebook "f", same 19px white glyph as the other two. */
+const FACEBOOK_ICON = (
+  <svg viewBox="0 0 24 24" width="19" height="19" fill="#fff" aria-hidden="true">
+    <path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4V10.5H7.8v3h2.6V21h3.1z" />
+  </svg>
+);
+
 const WHATSAPP_ICON = (
   <svg viewBox="0 0 32 32" width="19" height="19" fill="#fff" aria-hidden="true">
     <path d="M16 3C8.8 3 3 8.8 3 16c0 2.3.6 4.5 1.7 6.4L3 29l6.8-1.7c1.9 1 4 1.6 6.2 1.6 7.2 0 13-5.8 13-13S23.2 3 16 3zm7.3 18.2c-.3.9-1.8 1.7-2.5 1.8-.6.1-1.4.1-2.3-.2-3.6-1.2-6-4.7-6.2-4.9-.2-.3-1.5-2-1.5-3.9s1-2.8 1.3-3.2c.3-.4.7-.5 1-.5h.7c.2 0 .5 0 .8.6l1 2.4c.1.2.1.4 0 .6l-.4.7c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 1.7 1.3 2 1.4.2.1.4.1.6-.1l.9-1c.2-.2.4-.2.6-.1l2.3 1.1c.3.2.5.3.5.5.1.2.1.9-.4 1.6z" />
@@ -229,6 +237,7 @@ const WHATSAPP_ICON = (
 function SocialRow({ instagramUrl, whatsappUrl }: { instagramUrl: string; whatsappUrl: string }) {
   const socials = [
     { label: 'Instagram', href: instagramUrl, icon: INSTAGRAM_ICON },
+    { label: 'Guruji Travel Yatra on Facebook', href: GTY_FACEBOOK_URL, icon: FACEBOOK_ICON },
     { label: 'WhatsApp', href: whatsappUrl, icon: WHATSAPP_ICON },
   ];
 
