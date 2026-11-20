@@ -23,7 +23,7 @@ describe('Part 3 — the WhatsApp contact box', () => {
 
     expect(screen.getByRole('link', { name: 'Chat on WhatsApp' })).toHaveAttribute('href', contact.whatsappUrl);
     expect(screen.getByRole('link', { name: 'Call Us' })).toHaveAttribute('href', `tel:${contact.phoneTel}`);
-    expect(screen.getByRole('link', { name: contact.phoneDisplay })).toHaveAttribute('href', `tel:${contact.phoneTel}`);
+    // Round 5, Part 2: the plain phone line is now the WhatsApp number block (see WhatsAppNumberBlock.test).
   });
 
   it('puts the script line in normal flow above the WhatsApp icon, not absolutely positioned over it', () => {

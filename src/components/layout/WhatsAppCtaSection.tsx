@@ -8,9 +8,13 @@ export interface WhatsAppCtaSectionProps {
   contact: SiteContact;
 }
 
-/** The standard WhatsApp mark: green (#25D366) speech bubble, white handset. Decorative — the section's heading and buttons carry the meaning. */
+/**
+ * The standard WhatsApp mark: green (#25D366) speech bubble, white handset.
+ * Decorative — the link around it carries the accessible name. Round 5,
+ * Part 2: 65px (52px below 768px), inside the number block.
+ */
 const WHATSAPP_LOGO = (
-  <svg viewBox="0 0 32 32" width="56" height="56" aria-hidden="true" data-testid="whatsapp-logo" className="block">
+  <svg viewBox="0 0 32 32" aria-hidden="true" data-testid="whatsapp-logo" className="block h-[52px] w-[52px] flex-none md:h-[65px] md:w-[65px]">
     <path
       fill="#25D366"
       d="M16 3C8.8 3 3 8.8 3 16c0 2.3.6 4.5 1.7 6.4L3 29l6.8-1.7c1.9 1 4 1.6 6.2 1.6 7.2 0 13-5.8 13-13S23.2 3 16 3z"
@@ -28,6 +32,53 @@ const WHATSAPP_ICON = (
   </svg>
 );
 
+const WHATSAPP_PREFILL = 'Hello, I want details about your tours.';
+
+/** `https://wa.me/919099957658` -> `+91 90999 57658`; any other digit string is shown as `+<digits>`. */
+export function whatsappDisplayNumber(whatsappUrl: string): string | null {
+  const digits = /wa\.me\/(\d+)/.exec(whatsappUrl)?.[1];
+  if (!digits) return null;
+  const indian = /^91(\d{5})(\d{5})$/.exec(digits);
+  return indian ? `+91 ${indian[1]} ${indian[2]}` : `+${digits}`;
+}
+
+/**
+ * Round 5 (2026-11-21), Part 2 — the WhatsApp number block, replacing the
+ * Round 4 logo above the heading and the plain phone line. Sizes are the
+ * reference's (16px/24px line, 36px/40px bold number, 65px logo; 14px, 30px
+ * and 52px below 768px), in Google Sans. The whole block is one link to
+ * WhatsApp; the number shown is the one the link opens (the CRM's WhatsApp
+ * number, or the existing fallback), falling back to the CRM phone if the
+ * WhatsApp link has no number in it.
+ *
+ * Below 768px both lines shrink with the viewport when they would not fit
+ * (the number is 8.4em wide, the line 15em; 140px is the gutters, card
+ * padding, logo and gap at 360px), so the block never wraps at 360px.
+ */
+function WhatsAppNumberBlock({ contact }: { contact: SiteContact }) {
+  const number = whatsappDisplayNumber(contact.whatsappUrl) ?? contact.phoneDisplay;
+  return (
+    <a
+      href={`${contact.whatsappUrl}?text=${encodeURIComponent(WHATSAPP_PREFILL)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Chat with Guruji Travel Yatra on WhatsApp"
+      data-testid="whatsapp-number-block"
+      className="mt-5 flex w-max max-w-full items-center gap-2 rounded-2xl font-marketing text-black outline-none focus-visible:ring-2 focus-visible:ring-redux-crimson focus-visible:ring-offset-4 focus-visible:ring-offset-redux-cream"
+    >
+      {WHATSAPP_LOGO}
+      <span className="flex min-w-0 flex-col">
+        <span className="whitespace-nowrap text-[min(14px,calc(6.6vw-9.3px))] font-normal leading-6 md:text-base">
+          Don&#39;t wait any longer, Contact us!
+        </span>
+        <span className="whitespace-nowrap text-[min(30px,calc(11.9vw-16.7px))] font-bold leading-10 tabular-nums md:text-[36px]">
+          {number}
+        </span>
+      </span>
+    </a>
+  );
+}
+
 /**
  * "Redux" redesign (brief §10, 2026-11-14) — the full-width WhatsApp CTA
  * card (heading, phone/WhatsApp CTAs, 4 perks).
@@ -43,7 +94,8 @@ const WHATSAPP_ICON = (
  * Same round: the decorative script line "Journeys that stay forever" was
  * absolutely positioned at the card's top-left and sat on top of the green
  * WhatsApp icon. It is now in the normal flow, on its own line above the
- * icon, at every width.
+ * icon, at every width. (Round 5, Part 2: that logo is now part of the
+ * number block below the heading.)
  */
 export function WhatsAppCtaSection({ contact }: WhatsAppCtaSectionProps) {
   return (
@@ -76,26 +128,13 @@ export function WhatsAppCtaSection({ contact }: WhatsAppCtaSectionProps) {
               >
                 Journeys that stay forever
               </p>
-              {/*
-                Round 4, Part 6a: the standard WhatsApp logo replaces the old
-                light-green tile (same 56px slot; the logo-only option was the
-                cleaner of the two, see design-review/round4/whatsapp-icon.png).
-                `mb-7` (was 5) keeps the tilted script line clear of it at every
-                width.
-              */}
-              {WHATSAPP_LOGO}
-              <h2 className="mt-5 font-redux-display text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl">
+              <h2 className="font-redux-display text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl">
                 Let&#39;s Plan Your <em className="italic text-redux-crimson">Next Journey!</em>
               </h2>
               <p className="mt-3 text-[15px] font-medium text-redux-ink-mute">
                 Chat with us on WhatsApp — itineraries, quotes &amp; answers in minutes.
               </p>
-              <a
-                href={`tel:${contact.phoneTel}`}
-                className="mt-3 block font-marketing text-2xl font-semibold tabular-nums text-stone-900 transition-colors hover:text-redux-crimson sm:text-3xl"
-              >
-                {contact.phoneDisplay}
-              </a>
+              <WhatsAppNumberBlock contact={contact} />
               <div className="mt-7 flex flex-col gap-3.5 sm:flex-row sm:flex-wrap sm:items-center">
                 <a
                   href={contact.whatsappUrl}
