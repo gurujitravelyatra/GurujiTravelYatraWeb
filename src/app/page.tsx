@@ -12,6 +12,8 @@ import { DestinationsRail } from '@/components/home/InternationalDestinationsRai
 import { JourneyVideoBlock } from '@/components/home/JourneyVideoBlock';
 import { WhyGtyBand } from '@/components/home/WhyGtyBand';
 import { InstagramStrip } from '@/components/home/InstagramStrip';
+import { ReviewsSection } from '@/components/home/ReviewsSection';
+import { getReviews } from '@/server/reviews/get-reviews';
 
 /**
  * Build-time static prerendering fix (2026-10-27) — capping
@@ -91,7 +93,7 @@ const TOUR_ROW_CAP = 12;
 const POPULAR_TOURS_OVERFETCH = TOUR_ROW_CAP * 2;
 
 export default async function HomePage() {
-  const [site, places, domesticPageTours, internationalTours] = await Promise.all([
+  const [site, places, domesticPageTours, internationalTours, reviews] = await Promise.all([
     getSite(),
     getPlaces(),
     getTours({ pageSize: POPULAR_TOURS_OVERFETCH }),
@@ -101,6 +103,8 @@ export default async function HomePage() {
     // the CRM audit found anywhere in the contract.
     // One more than the cap, so "there are more than 12" is known without a second call.
     getTours({ category: 'International', pageSize: TOUR_ROW_CAP + 1 }),
+    // Round 5, Part 6: empty in production until the owner picks a review source — the section is then not rendered at all.
+    getReviews(),
   ]);
 
   const contact = resolveSiteContact(site.settings);
@@ -169,6 +173,7 @@ export default async function HomePage() {
         `LeadModal.tsx` was trying to avoid.
       */}
       <InstagramStrip instagramUrl={contact.instagramUrl} />
+      {reviews.length > 0 && <ReviewsSection reviews={reviews} />}
       {/* Round 3 (2026-11-17), Part 3: the WhatsApp contact box now comes from `SiteShell`, once, for every route. */}
     </SiteShell>
   );

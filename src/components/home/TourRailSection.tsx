@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import type { CrmTourCard } from '@/server/crm/types';
 import { PopularDestinationCard } from './PopularDestinationCard';
 import { Reveal } from './Reveal';
+import { RAIL_ARROW_CLASS, useHorizontalRail } from './useHorizontalRail';
 
 export interface TourRailSectionProps {
   /** Small uppercase line above the heading — omitted when the section has no approved copy for one. */
@@ -26,11 +27,6 @@ export interface TourRailSectionProps {
   sectionTestId?: string;
   railTestId?: string;
 }
-
-/** Sub-pixel rounding otherwise reports a 1px "overflow" on a row that visibly fits. */
-const EDGE_TOLERANCE_PX = 2;
-/** Mouse movement below this is a click, not a drag. */
-const DRAG_THRESHOLD_PX = 6;
 
 /**
  * Round 3 (2026-11-17), Parts 1 / 1b / 2 — the ONE tour row both home rails
@@ -65,114 +61,10 @@ export function TourRailSection({
   sectionTestId,
   railTestId,
 }: TourRailSectionProps) {
-  const rowRef = useRef<HTMLUListElement>(null);
-  const dragRef = useRef<{ startX: number; startLeft: number; moved: boolean } | null>(null);
-  const suppressClickRef = useRef(false);
-  const settleTimerRef = useRef<number | null>(null);
-  const [edges, setEdges] = useState({ overflow: false, atStart: true, atEnd: true });
-  const [dragging, setDragging] = useState(false);
-
-  const measure = useCallback(() => {
-    const row = rowRef.current;
-    if (!row) return;
-    const max = row.scrollWidth - row.clientWidth;
-    const next = {
-      overflow: max > EDGE_TOLERANCE_PX,
-      atStart: row.scrollLeft <= EDGE_TOLERANCE_PX,
-      atEnd: row.scrollLeft >= max - EDGE_TOLERANCE_PX,
-    };
-    setEdges((prev) =>
-      prev.overflow === next.overflow && prev.atStart === next.atStart && prev.atEnd === next.atEnd ? prev : next
-    );
-  }, []);
-
-  useEffect(() => {
-    measure();
-    window.addEventListener('resize', measure);
-    return () => {
-      window.removeEventListener('resize', measure);
-      if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
-    };
-  }, [measure, tours, hasMore]);
-
-  /** Width of one full view (the visible cards + one gap) and of one card + gap. */
-  const metrics = () => {
-    const row = rowRef.current;
-    if (!row) return { view: 0, card: 0, padLeft: 0 };
-    const style = getComputedStyle(row);
-    const padLeft = parseFloat(style.paddingLeft) || 0;
-    const padRight = parseFloat(style.paddingRight) || 0;
-    const gap = parseFloat(style.columnGap) || 0;
-    const first = row.firstElementChild as HTMLElement | null;
-    return {
-      view: row.clientWidth - padLeft - padRight + gap,
-      card: (first?.getBoundingClientRect().width ?? 0) + gap,
-      padLeft,
-    };
-  };
-
-  const scrollByAmount = (amount: number) => {
-    rowRef.current?.scrollBy({ left: amount, behavior: 'smooth' });
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-    event.preventDefault();
-    scrollByAmount((event.key === 'ArrowRight' ? 1 : -1) * metrics().card);
-  };
-
-  // Click-and-drag for a mouse only — touch and trackpads already scroll the row natively.
-  const onPointerDown = (event: PointerEvent<HTMLUListElement>) => {
-    if (event.pointerType !== 'mouse' || event.button !== 0 || !rowRef.current) return;
-    dragRef.current = { startX: event.clientX, startLeft: rowRef.current.scrollLeft, moved: false };
-  };
-
-  const onPointerMove = (event: PointerEvent<HTMLUListElement>) => {
-    const drag = dragRef.current;
-    const row = rowRef.current;
-    if (!drag || !row) return;
-    const delta = event.clientX - drag.startX;
-    if (!drag.moved) {
-      if (Math.abs(delta) < DRAG_THRESHOLD_PX) return;
-      drag.moved = true;
-      setDragging(true);
-      row.setPointerCapture?.(event.pointerId);
-    }
-    row.scrollLeft = drag.startLeft - delta;
-  };
-
-  const endDrag = () => {
-    const drag = dragRef.current;
-    const row = rowRef.current;
-    dragRef.current = null;
-    if (!drag?.moved || !row) return;
-    // The click that ends a drag must not follow the card's link.
-    suppressClickRef.current = true;
-    window.setTimeout(() => {
-      suppressClickRef.current = false;
-    }, 0);
-    // Snapping is off while dragging (it would fight the pointer); glide to the
-    // nearest card edge first, then hand control back to scroll-snap.
-    const { padLeft } = metrics();
-    const max = row.scrollWidth - row.clientWidth;
-    let target = 0;
-    let best = Number.POSITIVE_INFINITY;
-    for (const child of Array.from(row.children) as HTMLElement[]) {
-      const left = Math.min(child.offsetLeft - padLeft, max);
-      const distance = Math.abs(left - row.scrollLeft);
-      if (distance < best) {
-        best = distance;
-        target = left;
-      }
-    }
-    row.scrollTo({ left: target, behavior: 'smooth' });
-    if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
-    settleTimerRef.current = window.setTimeout(() => setDragging(false), 450);
-  };
-
+  // Round 5, Part 6: arrows, keyboard, drag and snap live in `useHorizontalRail`, shared with the Reviews row.
+  const { edges, scrollByView, rowProps } = useHorizontalRail<HTMLUListElement>([tours, hasMore]);
   const showArrows = edges.overflow;
-  const arrowClass =
-    'grid h-11 w-11 flex-none place-items-center rounded-full border border-stone-200/80 bg-white text-redux-crimson shadow-[0_10px_25px_-12px_rgba(28,25,23,0.35)] transition-all duration-300 hover:-translate-y-0.5 hover:border-redux-crimson/40 disabled:pointer-events-none disabled:opacity-35';
+  const arrowClass = RAIL_ARROW_CLASS;
 
   return (
     <section data-testid={sectionTestId} className={className}>
@@ -203,7 +95,7 @@ export function TourRailSection({
                   type="button"
                   aria-label={`Previous ${railLabel}`}
                   disabled={edges.atStart}
-                  onClick={() => scrollByAmount(-metrics().view)}
+                  onClick={() => scrollByView(-1)}
                   className={arrowClass}
                 >
                   <ChevronLeft size={18} aria-hidden="true" />
@@ -212,7 +104,7 @@ export function TourRailSection({
                   type="button"
                   aria-label={`Next ${railLabel}`}
                   disabled={edges.atEnd}
-                  onClick={() => scrollByAmount(metrics().view)}
+                  onClick={() => scrollByView(1)}
                   className={arrowClass}
                 >
                   <ChevronRight size={18} aria-hidden="true" />
@@ -225,24 +117,10 @@ export function TourRailSection({
         <div className="mt-10">
           {/* A scrollable row has to be reachable by keyboard, so the list itself takes focus for the arrow keys. */}
           <ul
-            ref={rowRef}
+            {...rowProps}
             role="list"
             aria-label={railLabel}
-            tabIndex={0}
             data-testid={railTestId}
-            data-dragging={dragging || undefined}
-            onScroll={measure}
-            onKeyDown={onKeyDown}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
-            onDragStart={(event) => event.preventDefault()}
-            onClickCapture={(event) => {
-              if (!suppressClickRef.current) return;
-              event.preventDefault();
-              event.stopPropagation();
-            }}
             className="no-scrollbar -mx-4 -mb-14 -mt-4 flex snap-x snap-mandatory list-none gap-4 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-14 pt-4 outline-none [-webkit-overflow-scrolling:touch] focus-visible:ring-2 focus-visible:ring-redux-crimson/40 data-[dragging]:cursor-grabbing data-[dragging]:select-none data-[dragging]:snap-none sm:-mx-6 sm:scroll-px-6 sm:px-6 md:-mx-5 md:-mb-20 md:scroll-px-5 md:gap-5 md:px-5 md:pb-20"
           >
             {tours.map((tour, index) => (

@@ -85,6 +85,15 @@ describe('/ against the real-shaped (sparse) fake CRM payloads', () => {
     expect(html).toContain('test');
   });
 
+  it('renders no Reviews section — there is no real review source yet (round 5, part 6)', async () => {
+    server.setState({ tours: [REAL_SPARSE_TOUR] });
+
+    const html = renderToStaticMarkup(await HomePage());
+
+    expect(html).not.toContain('section-reviews');
+    expect(html).not.toContain('Sample Reviewer');
+  });
+
   it('renders successfully with absolutely everything empty/null (the fully-sparse case)', async () => {
     server.setState({
       tours: [],
