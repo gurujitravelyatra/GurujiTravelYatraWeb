@@ -2,13 +2,11 @@ import type { Metadata, Viewport } from 'next';
 import {
   Archivo,
   Caveat,
+  Google_Sans,
   Noto_Serif_Devanagari,
-  Outfit,
   Permanent_Marker,
   Playfair_Display,
   Plus_Jakarta_Sans,
-  Poppins,
-  Sora,
 } from 'next/font/google';
 import './globals.css';
 
@@ -109,41 +107,23 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 /**
- * Round 4 (2026-11-18), Part 1 — the "marketing" font, used ONLY for tour
- * card prices, tour card titles + the line under them, the three numbers in
- * the "Why Travel With GTY?" stats band and the WhatsApp section's phone
- * number (the `font-marketing` utility, `--font-marketing` in globals.css).
+ * Round 5 (2026-11-21), Part 1 — the "marketing" font is Google Sans (the
+ * open, current generation of Google's product typeface; SIL Open Font
+ * License 1.1). Used ONLY through the `font-marketing` utility
+ * (`--font-marketing` in globals.css): tour card text, the stats band in
+ * "Why Travel With GTY?", the WhatsApp number block and the Reviews section.
  *
- * All three shortlisted candidates are declared so that switching between
- * them is ONE line: the `--font-marketing` token in globals.css. A browser
- * downloads a font file only when some text actually uses that family, so
- * the two unused candidates cost nothing but a few lines of @font-face CSS;
- * only the default (Outfit) is preloaded. If the token is switched for good,
- * move `preload` to match. Weights are the three the brief uses: 400 (card
- * subtitle), 600 (titles, stats, phone), 700 (prices). Comparison image:
- * design-review/round4/fonts.png. License: SIL Open Font License 1.1 (all three).
+ * Weights 400 and 700 only. `subsets` decides what is PRELOADED (latin);
+ * next/font still self-hosts the other unicode ranges, so the ₹ sign
+ * (U+20B9, in Google Sans' latin-ext file) is drawn by Google Sans itself —
+ * that one small file is fetched only on pages that show a price.
+ * Replaces Round 4's Outfit (and its Poppins / Sora candidates).
  */
-const outfit = Outfit({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '600', '700'],
-  variable: '--font-outfit',
+const googleSans = Google_Sans({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-google-sans',
   display: 'swap',
-});
-
-const poppins = Poppins({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '600', '700'],
-  variable: '--font-poppins',
-  display: 'swap',
-  preload: false,
-});
-
-const sora = Sora({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '600', '700'],
-  variable: '--font-sora',
-  display: 'swap',
-  preload: false,
 });
 
 /**
@@ -202,7 +182,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${archivo.variable} ${caveat.variable} ${permanentMarker.variable} ${playfairDisplay.variable} ${plusJakartaSans.variable} ${notoSerifDevanagari.variable} ${outfit.variable} ${poppins.variable} ${sora.variable}`}
+      className={`${archivo.variable} ${caveat.variable} ${permanentMarker.variable} ${playfairDisplay.variable} ${plusJakartaSans.variable} ${notoSerifDevanagari.variable} ${googleSans.variable}`}
     >
       <body>
         {/*

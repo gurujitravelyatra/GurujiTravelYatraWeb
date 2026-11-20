@@ -9,16 +9,15 @@ export interface TourPriceProps {
 }
 
 /**
- * Round 4 (2026-11-18), Part 1a — the ONE way a tour card prints its price:
+ * Round 4 (2026-11-18), Part 1a (font: Round 5) — the ONE way a tour card prints its price:
  * the marketing font (`font-marketing`) at 700 with tabular figures, the "₹"
  * in that same font followed by a thin space.
  *
  * `formatCrmPrice` keeps its canonical "₹20,800" form (it is shared with
  * pages and tests that are not cards); the thin space is presentation, so it
- * is added here. Outfit (the default marketing font) has no ₹ glyph, so the
- * browser takes the sign from the next family in the `--font-marketing`
- * stack: Poppins, a matching geometric sans that has one — never a
- * missing-glyph box or a system font.
+ * is added here. Google Sans (the marketing font since Round 5) has its own
+ * ₹ glyph, in its latin-ext file, which the browser fetches when a price is
+ * on the page.
  */
 export function TourPrice({ label, className }: TourPriceProps) {
   const hasRupee = label.startsWith('₹');

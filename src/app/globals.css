@@ -249,10 +249,8 @@
   /* next/font sets --font-playfair-display / --font-plus-jakarta-sans in layout.tsx. */
   --font-redux-display: var(--font-playfair-display), Georgia, serif;
   --font-redux-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
-  /* Round 4, Part 1: tour card prices + titles, stats-band numbers, WhatsApp phone ONLY.
-     Candidates loaded in layout.tsx: --font-outfit | --font-poppins | --font-sora. Switch here (one line). */
-  /* Poppins second: Outfit has no ₹ glyph, Poppins does (only its ₹-bearing subset file is fetched). */
-  --font-marketing: var(--font-outfit), var(--font-poppins), var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Round 5, Part 1: Google Sans (set in layout.tsx) — tour cards, stats band, WhatsApp number block, Reviews. */
+  --font-marketing: var(--font-google-sans), var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
 
   --tracking-widest2: 0.3em;
   --duration-redux-400: 400ms;

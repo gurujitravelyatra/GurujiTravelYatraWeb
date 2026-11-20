@@ -84,7 +84,8 @@ export function PopularDestinationCard({ tour, departureDate }: PopularDestinati
       </span>
 
       <span className="flex flex-1 flex-col p-4 sm:p-5">
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold text-redux-ink-mute">
+        {/* Round 5, Part 1a: card text in Google Sans (font-marketing) — titles and price 700, everything else 400. Sizes, colours and layout unchanged. */}
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-marketing text-[13px] font-normal text-redux-ink-mute">
           <span className="flex items-center gap-1.5">
             <Clock size={14} className="text-redux-crimson" />
             {durationLabel}
@@ -102,7 +103,7 @@ export function PopularDestinationCard({ tour, departureDate }: PopularDestinati
           title is the tour's own `shortDescription` (real CRM text, as before),
           and renders nothing when that is empty.
         */}
-        <span className="mt-2 line-clamp-2 font-marketing text-xl font-semibold leading-snug text-stone-900 transition-colors duration-300 group-hover:text-redux-crimson">
+        <span className="mt-2 line-clamp-2 font-marketing text-xl font-bold leading-snug text-stone-900 transition-colors duration-300 group-hover:text-redux-crimson">
           {tour.name}
         </span>
         {tour.shortDescription && (

@@ -151,8 +151,8 @@ export function WhyGtyBand({ stats }: WhyGtyBandProps) {
                 <div key={stat.key} className="flex items-center gap-4">
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-white">{stat.icon}</span>
                   <div>
-                    {/* Round 4, Part 1c: number + "+" in the marketing font; the label below keeps its font. */}
-                    <p className="font-marketing text-3xl font-semibold leading-none tabular-nums text-white sm:text-4xl">
+                    {/* Round 5, Part 1b: number (bold) and label in the marketing font (Google Sans); the label keeps its size, case and tracking. */}
+                    <p className="font-marketing text-3xl font-bold leading-none tabular-nums text-white sm:text-4xl">
                       <CountUpStat value={stat.value as string} stagger={index * 0.12} start={statsInView} suffixClassName="text-red-200" />
                       {stats.showFiguresNote && (
                         <span
@@ -164,7 +164,7 @@ export function WhyGtyBand({ stats }: WhyGtyBandProps) {
                         </span>
                       )}
                     </p>
-                    <p className="mt-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">{stat.label}</p>
+                    <p className="mt-1.5 font-marketing text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">{stat.label}</p>
                   </div>
                 </div>
               ))}
