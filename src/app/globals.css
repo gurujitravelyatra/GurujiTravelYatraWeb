@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Design-review notes and scratch scripts quote class names (some with wildcards); never scan them for CSS. */
+@source not "../../design-review";
+@source not "../../scratch";
 
 /* ============================================================================
    GTY DESIGN TOKENS
