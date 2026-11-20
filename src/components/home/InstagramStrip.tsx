@@ -90,8 +90,21 @@ export function InstagramStrip({ instagramUrl }: InstagramStripProps) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <Reveal>
             <h2 className="font-redux-display text-4xl font-medium tracking-tight text-stone-900 sm:text-5xl">
-              <em className="italic text-redux-crimson">@</em>
-              {handle}
+              {/*
+                Round 5, Part 4: the handle opens the Instagram profile. Looks
+                exactly as before (inherits colour, no underline, no hover
+                change); only the pointer and a keyboard focus ring are added.
+              */}
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="instagram-handle-link"
+                className="cursor-pointer rounded-md text-inherit no-underline outline-none focus-visible:ring-2 focus-visible:ring-redux-crimson focus-visible:ring-offset-4 focus-visible:ring-offset-redux-cream"
+              >
+                <em className="italic text-redux-crimson">@</em>
+                {handle}
+              </a>
             </h2>
           </Reveal>
           <Reveal delay={0.1}>
