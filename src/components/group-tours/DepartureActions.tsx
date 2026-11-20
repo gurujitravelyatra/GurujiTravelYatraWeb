@@ -19,8 +19,9 @@ export function DepartureActions({ departure }: DepartureActionsProps) {
   const { openGroupReservation, openBrochure } = useModal();
   const soldOut = departure.nextDeparture ? departure.nextDeparture.seatsLeft <= 0 : false;
 
+  // Round 5, Part 5e: in the narrower mobile row card the two buttons stack instead of wrapping their labels.
   return (
-    <div className="mt-3 flex gap-2">
+    <div className="mt-3 flex gap-2 max-md:flex-col">
       {!soldOut && (
         <button
           type="button"
