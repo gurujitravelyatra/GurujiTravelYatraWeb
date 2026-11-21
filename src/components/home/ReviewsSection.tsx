@@ -29,22 +29,15 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-/** The reviewer's photo, or their first initial on a colour picked from the name (always the same colour for the same name). */
+/** The reviewer's initial on a colour picked from the name (always the same colour for the same name). */
 function Avatar({ review }: { review: Review }) {
-  if (review.avatarUrl) {
-    return (
-      // A plain <img>: review photos come from wherever the owner's review source keeps them (no next/image remote pattern for that yet).
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={review.avatarUrl} alt="" loading="lazy" decoding="async" draggable={false} className="h-[38px] w-[38px] flex-none rounded-full object-cover" />
-    );
-  }
   return (
     <span
       aria-hidden="true"
       style={{ backgroundColor: avatarColourFor(review.name) }}
       className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full text-base font-bold leading-none text-white"
     >
-      {initialOf(review.name)}
+      {initialOf(review.name, review.initial)}
     </span>
   );
 }
@@ -69,9 +62,11 @@ function photoAlt(review: Review): string {
 
 /** The 163px picture slot: the trip photo, or — never a tour or stock image — a cream block with a large red quotation mark. */
 function ReviewPhoto({ review, className }: { review: Review; className: string }) {
-  if (review.photoUrl) {
+  const [first] = review.photos;
+  if (first) {
+    // A plain <img>: approved review photos live on the CRM's media host, which has no next/image remote pattern of its own.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={review.photoUrl} alt={photoAlt(review)} loading="lazy" decoding="async" draggable={false} className={`object-cover ${className}`} />;
+    return <img src={first} alt={photoAlt(review)} loading="lazy" decoding="async" draggable={false} className={`object-cover ${className}`} />;
   }
   return (
     <div aria-hidden="true" data-testid="review-no-photo" className={`grid place-items-center bg-redux-cream ${className}`}>
@@ -173,6 +168,22 @@ function ReviewDialog({ review, onClose }: { review: Review; onClose: () => void
       <div className="px-5 pb-4 pt-4">
         <Stars rating={review.rating} />
         <p className="mt-3 whitespace-pre-line text-[15px] leading-6 text-black">{review.text}</p>
+        {review.photos.length > 1 && (
+          <ul aria-label="More photos" className="mt-4 grid grid-cols-3 gap-2">
+            {review.photos.slice(1).map((photo, index) => (
+              <li key={photo}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo}
+                  alt={`${photoAlt(review)}, ${index + 2} of ${review.photos.length}`}
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-square w-full rounded-xl object-cover"
+                />
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="mt-3 border-t border-stone-100 pt-1">
           <ReviewerRow review={review} nameId={nameId} />
         </div>

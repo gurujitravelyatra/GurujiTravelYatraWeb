@@ -94,6 +94,28 @@ describe('/ against the real-shaped (sparse) fake CRM payloads', () => {
     expect(html).not.toContain('Sample Reviewer');
   });
 
+  it('Round 6: shows the Reviews section when the CRM has approved reviews', async () => {
+    server.setState({
+      publicReviews: [
+        {
+          id: 'r1',
+          displayName: 'Test Name',
+          tripName: 'Test Trip',
+          rating: 5,
+          text: 'Test review text that is long enough to be a review.',
+          photos: [],
+          initial: 'T',
+          submittedAt: '2026-11-01T10:00:00.000Z',
+        },
+      ],
+    });
+
+    const html = renderToStaticMarkup(await HomePage());
+
+    expect(html).toContain('data-testid="section-reviews"');
+    expect(html).toContain('Test Name');
+  });
+
   it('renders successfully with absolutely everything empty/null (the fully-sparse case)', async () => {
     server.setState({
       tours: [],

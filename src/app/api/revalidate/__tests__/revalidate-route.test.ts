@@ -17,6 +17,8 @@ jest.mock('next/cache', () => ({
   revalidateTag: (tag: string, profile: unknown) => mockRevalidateTag(tag, profile),
 }));
 
+import { REVIEWS_CACHE_TAG } from '@/server/reviews/crm-reviews';
+
 import { POST } from '../route';
 
 const SECRET = 'test-revalidate-secret';
@@ -95,6 +97,12 @@ describe('POST /api/revalidate — with a configured secret', () => {
   it.each(['departures', 'places', 'site'])('revalidates the contract\'s other documented path %s', async (path) => {
     await POST(post({ paths: [path] }));
     expect(mockRevalidateTag).toHaveBeenCalledWith(`crm:${path}`, { expire: 0 });
+  });
+
+  it('Round 6: the "reviews" path the CRM sends on approve, reject and hide clears the approved-reviews cache', async () => {
+    await POST(post({ paths: ['reviews'] }));
+    expect(mockRevalidateTag).toHaveBeenCalledWith(REVIEWS_CACHE_TAG, { expire: 0 });
+    expect(REVIEWS_CACHE_TAG).toBe('crm:reviews');
   });
 
   it('accepts (and revalidates) a path the contract does not explicitly list — "e.g." is non-exhaustive', async () => {

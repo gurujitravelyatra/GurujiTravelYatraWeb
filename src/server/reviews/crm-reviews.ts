@@ -2,6 +2,7 @@ import 'server-only';
 
 import { getCrmApiUrl, getWebsiteApiKey } from '@/server/crm/config';
 import type { ReviewLinkProblem, ReviewFieldErrors, ReviewFieldName } from '@/lib/review-form-rules';
+import { clampRating, type Review } from '@/lib/reviews';
 
 /**
  * Round 6 (2026-11-21) — EVERY call this website makes to the CRM's review
@@ -167,4 +168,62 @@ export async function submitReview(form: FormData): Promise<SubmitReviewResult> 
     console.error(`[reviews] POST /public/reviews failed: ${error instanceof Error ? error.message : String(error)}`);
     return { status: 'failed' };
   }
+}
+
+// ---------------------------------------------------------------------------
+// GET /public/reviews
+// ---------------------------------------------------------------------------
+
+export interface ReviewsPage {
+  reviews: Review[];
+  nextCursor: string | null;
+}
+
+/** Only http(s) picture addresses are shown; anything else in `photos` is dropped. */
+function isPhotoUrl(value: unknown): value is string {
+  return typeof value === 'string' && /^https?:\/\//i.test(value);
+}
+
+/** One contract item -> the site's `Review`, or `null` (logged) when a required field is missing. */
+function toReview(item: unknown): Review | null {
+  const record = asRecord(item);
+  const { id, displayName, tripName, rating, text } = record;
+  if (typeof id !== 'string' || typeof displayName !== 'string' || typeof text !== 'string' || typeof rating !== 'number') return null;
+  return {
+    id,
+    name: displayName,
+    tripName: typeof tripName === 'string' ? tripName : '',
+    rating: clampRating(rating),
+    text,
+    photos: Array.isArray(record.photos) ? record.photos.filter(isPhotoUrl) : [],
+    initial: typeof record.initial === 'string' ? record.initial : undefined,
+    submittedAt: typeof record.submittedAt === 'string' ? record.submittedAt : undefined,
+  };
+}
+
+/**
+ * Approved reviews, newest/featured first as the CRM orders them. Cached
+ * for 60 seconds under `crm:reviews`; the CRM clears that the moment a
+ * review is approved, rejected or hidden (`POST /api/revalidate` with
+ * `{paths: ["reviews"]}`). Throws on failure — callers decide how to degrade.
+ */
+export async function listPublicReviews({ limit, cursor }: { limit: number; cursor?: string | null }): Promise<ReviewsPage> {
+  const response = await fetch(crmUrl('/public/reviews', { limit, cursor: cursor ?? undefined }), {
+    headers: { Accept: 'application/json', ...apiKeyHeaders() },
+    next: { revalidate: 60, tags: [REVIEWS_CACHE_TAG] },
+    signal: AbortSignal.timeout(CRM_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`GET /public/reviews answered ${response.status}`);
+  const body = asRecord(await readJson(response));
+  if (!Array.isArray(body.items)) throw new Error('GET /public/reviews returned no `items` array');
+
+  const reviews: Review[] = [];
+  let dropped = 0;
+  for (const item of body.items) {
+    const review = toReview(item);
+    if (review) reviews.push(review);
+    else dropped += 1;
+  }
+  if (dropped > 0) console.warn(`[reviews] GET /public/reviews: dropped ${dropped} item(s) that do not match the contract.`);
+  return { reviews, nextCursor: typeof body.nextCursor === 'string' && body.nextCursor ? body.nextCursor : null };
 }

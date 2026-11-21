@@ -2,8 +2,9 @@ import type { Review } from '@/lib/reviews';
 
 /**
  * CLEARLY FAKE sample reviews — for screenshots and unit tests ONLY.
- * Loaded by `getReviews()` only when USE_FIXTURES=1 outside a production
- * build. None of these are real people, trips, photos or ratings.
+ * Loaded by `getReviews()`/`getReviewsPage()` only when USE_FIXTURES=1
+ * outside a production build. None of these are real people, trips, photos
+ * or ratings.
  */
 
 /** A flat placeholder picture that says what it is — never a tour image or a stock photo. */
@@ -15,65 +16,28 @@ function samplePicture(label: string, from: string, to: string): string {
 const LONG_TEXT =
   'Sample review text. This placeholder is long on purpose, so the card has to cut it off after four lines and show the Read more button. ' +
   'It is not a real review. The full text opens in the review window, where all of it can be read without being cut off.';
+const SHORT_TEXT = 'Short sample review text. Not a real review.';
 
-export const SAMPLE_REVIEWS: Review[] = [
-  {
-    id: 'sample-1',
-    name: 'Sample Reviewer 1',
-    tripName: 'Sample trip',
-    rating: 5,
-    text: LONG_TEXT,
-    photoUrl: samplePicture('Sample photo 1', '#7F1216', '#B91C1C'),
-    avatarUrl: samplePicture('S1', '#57534E', '#A8A29E'),
-    date: '2026-01-01',
-    source: 'manual',
-  },
-  {
-    id: 'sample-2',
-    name: 'Sample Reviewer 2',
-    tripName: 'Sample trip',
-    rating: 4,
-    text: 'Short sample review text. Not a real review.',
-    date: '2026-01-02',
-    source: 'manual',
-  },
-  {
-    id: 'sample-3',
-    name: 'Sample Reviewer 3',
-    tripName: 'Sample trip with a very long name that has to be cut off',
-    rating: 5,
-    text: LONG_TEXT,
-    photoUrl: samplePicture('Sample photo 3', '#0F766E', '#14B8A6'),
-    date: '2026-01-03',
-    source: 'manual',
-  },
-  {
-    id: 'sample-4',
-    name: 'Sample Reviewer 4',
-    tripName: 'Sample trip',
-    rating: 3,
-    text: LONG_TEXT,
-    date: '2026-01-04',
-    source: 'manual',
-  },
-  {
-    id: 'sample-5',
-    name: 'Sample Reviewer 5',
-    tripName: 'Sample trip',
-    rating: 5,
-    text: 'Sample review text, two short lines. Not a real review.',
-    photoUrl: samplePicture('Sample photo 5', '#1E40AF', '#3B82F6'),
-    date: '2026-01-05',
-    source: 'manual',
-  },
-  {
-    id: 'sample-6',
-    name: 'Sample Reviewer 6',
-    tripName: 'Sample trip',
-    rating: 4,
-    text: LONG_TEXT,
-    photoUrl: samplePicture('Sample photo 6', '#854D0E', '#CA8A04'),
-    date: '2026-01-06',
-    source: 'manual',
-  },
+const COLOURS: Array<[string, string]> = [
+  ['#7F1216', '#B91C1C'],
+  ['#0F766E', '#14B8A6'],
+  ['#1E40AF', '#3B82F6'],
+  ['#854D0E', '#CA8A04'],
+  ['#6B21A8', '#A855F7'],
 ];
+
+/** 14 samples: enough for /reviews to need "Load more". Every third has no photo; some have several. */
+export const SAMPLE_REVIEWS: Review[] = Array.from({ length: 14 }, (_, index) => {
+  const n = index + 1;
+  const photoCount = n % 3 === 2 ? 0 : n % 4 === 1 ? 3 : 1;
+  return {
+    id: `sample-${n}`,
+    name: `Sample Reviewer ${n}`,
+    tripName: n === 3 ? 'Sample trip with a very long name that has to be cut off' : 'Sample trip',
+    rating: [5, 4, 5, 3, 5][index % 5],
+    text: n % 2 === 0 ? SHORT_TEXT : LONG_TEXT,
+    photos: Array.from({ length: photoCount }, (_, p) => samplePicture(`Sample photo ${n}${photoCount > 1 ? `.${p + 1}` : ''}`, ...COLOURS[(index + p) % COLOURS.length])),
+    initial: 'S',
+    submittedAt: `2026-01-${String(n).padStart(2, '0')}T10:00:00.000Z`,
+  };
+});

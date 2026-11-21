@@ -42,6 +42,12 @@ import { apiFailure, apiSuccess, handleRoute } from '../_lib/json';
  * the contract's own "e.g." wording means this list is not exhaustive and
  * is not this route's place to enforce.
  *
+ * Round 6 (2026-11-21): reviews. `listPublicReviews()` (src/server/reviews/
+ * crm-reviews.ts) tags its fetch `crm:reviews`, so the CRM sends
+ * `{paths: ["reviews"]}` after a review is approved, rejected or hidden (or
+ * its photos, name or order change), and the home Reviews section and
+ * /reviews show the change on the next visit.
+ *
  * `GET /public/sitemap` is deliberately NOT tagged with `crm:` anything
  * (`client.ts`'s own comment on `getSitemap()` — it is on its own 60s
  * revalidate window with no tag, and the contract's own hook does not name
