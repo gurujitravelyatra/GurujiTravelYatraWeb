@@ -10,10 +10,17 @@ import {
   type ReviewFieldErrors,
 } from '@/lib/review-form-rules';
 import { submitReview } from '@/server/reviews/crm-reviews';
+import { REVIEWS_PAGE_SIZE, getReviewsPage } from '@/server/reviews/get-reviews';
 
 import { apiFailure, apiSuccess, handleRoute } from '../_lib/json';
 
 /**
+ * Round 6 (2026-11-21), Part 3 — `GET /api/reviews?cursor=`: the next page
+ * of approved reviews for the /reviews "Load more" button,
+ * `{data: {reviews, nextCursor}}`. Read through `getReviewsPage()` (the
+ * same cached CRM read the page itself uses), so the browser never talks to
+ * the CRM. A cursor is opaque: passed back exactly as the CRM gave it.
+ *
  * Round 6 (2026-11-21), Part 1 — `POST /api/reviews`: the review form's
  * submit target. The browser cannot call the CRM itself (that needs
  * WEBSITE_API_KEY), so this route checks the form with the same rules the
@@ -101,5 +108,14 @@ export async function POST(request: NextRequest) {
       default:
         return apiFailure(502, 'We could not send your review just now. Please try again in a few minutes.');
     }
+  });
+}
+
+export async function GET(request: NextRequest) {
+  return handleRoute('GET /api/reviews', async () => {
+    const cursor = request.nextUrl.searchParams.get('cursor');
+    if (cursor !== null && !/^[A-Za-z0-9_.:=-]{1,200}$/.test(cursor)) return apiFailure(400, 'Invalid cursor.');
+    const page = await getReviewsPage({ limit: REVIEWS_PAGE_SIZE, cursor });
+    return apiSuccess(page);
   });
 }

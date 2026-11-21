@@ -45,11 +45,11 @@ describe('Round 5, Part 6 — Reviews section', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows one card per review with the heading, stars, photo alt text and reviewer, and no View All link', () => {
+  it('shows one card per review with the heading, stars, photo alt text and reviewer, and a View All link to /reviews', () => {
     render(<ReviewsSection reviews={SAMPLE_REVIEWS} />);
 
     expect(screen.getByRole('heading', { name: 'Reviews' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /View All/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /View All/i })).toHaveAttribute('href', '/reviews');
     const cards = screen.getAllByTestId('review-card');
     expect(cards).toHaveLength(SAMPLE_REVIEWS.length);
     expect(cards[0]).toHaveClass('w-[257px]', 'h-[360px]', 'rounded-[20px]');
@@ -70,7 +70,7 @@ describe('Round 5, Part 6 — Reviews section', () => {
     expect(within(second).queryByRole('img', { name: /Photo from/ })).not.toBeInTheDocument();
   });
 
-  it('without an avatar photo, shows the first initial on a colour that is stable for the name', () => {
+  it('shows the CRM initial in the avatar circle on a colour that is stable for the name', () => {
     render(<ReviewsSection reviews={SAMPLE_REVIEWS} />);
     const second = screen.getAllByTestId('review-card')[1];
     const initial = within(second).getByText('S');
@@ -106,6 +106,14 @@ describe('Round 5, Part 6 — Reviews section', () => {
     expect(screen.getByTestId('review-dialog')).toBeInTheDocument();
     fireEvent.click(dialog);
     await waitFor(() => expect(screen.queryByTestId('review-dialog')).not.toBeInTheDocument());
+  });
+
+  it('the review window shows every photo of a review with several', async () => {
+    render(<ReviewsSection reviews={SAMPLE_REVIEWS} />);
+    const dialog = await openFirstReview();
+    expect(SAMPLE_REVIEWS[0].photos).toHaveLength(3);
+    const more = within(dialog).getByRole('list', { name: 'More photos' });
+    expect(within(more).getAllByRole('img')).toHaveLength(2);
   });
 
   it('clamps an out-of-range rating to 1-5 stars', () => {

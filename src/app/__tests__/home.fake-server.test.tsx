@@ -94,7 +94,7 @@ describe('/ against the real-shaped (sparse) fake CRM payloads', () => {
     expect(html).not.toContain('Sample Reviewer');
   });
 
-  it('Round 6: shows the Reviews section when the CRM has approved reviews', async () => {
+  it('Round 6: shows the Reviews section when the CRM has approved reviews, with View All linking to /reviews', async () => {
     server.setState({
       publicReviews: [
         {
@@ -114,6 +114,7 @@ describe('/ against the real-shaped (sparse) fake CRM payloads', () => {
 
     expect(html).toContain('data-testid="section-reviews"');
     expect(html).toContain('Test Name');
+    expect(html).toMatch(/<a(?=[^>]*data-testid="reviews-view-all")[^>]*href="\/reviews"/);
   });
 
   it('renders successfully with absolutely everything empty/null (the fully-sparse case)', async () => {
