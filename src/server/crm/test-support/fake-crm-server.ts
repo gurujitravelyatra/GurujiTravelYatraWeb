@@ -72,6 +72,42 @@ export interface FakeCrmState {
    * body nor the documented error shape.
    */
   forceUnrecognisedErrorBody: boolean;
+  /**
+   * Round 6 — review links by token: the `GET /public/review-requests/:token`
+   * success body, or `{reason}` for a 410. A token not listed here is a 410
+   * `not_found`. A link is marked `used` once a review is accepted for it.
+   */
+  reviewRequests: Record<string, FakeReviewRequest | { reason: 'used' | 'expired' | 'revoked' | 'not_found' }>;
+  /** Approved reviews, as `GET /public/reviews` lists them (cursor = index of the next item). */
+  publicReviews: FakePublicReview[];
+  /** When set, `POST /public/reviews` answers exactly this instead of its normal behaviour (400 fields, 429, 500 ...). */
+  reviewSubmitOverride: { status: number; body: unknown } | null;
+}
+
+export interface FakeReviewRequest {
+  valid: true;
+  tourName: string;
+  travelDates: string;
+  firstName: string;
+}
+
+/** One `GET /public/reviews` item, exactly the contract's shape. */
+export interface FakePublicReview {
+  id: string;
+  displayName: string;
+  tripName: string;
+  rating: number;
+  text: string;
+  photos: string[];
+  initial: string;
+  submittedAt: string;
+}
+
+/** What `POST /public/reviews` received: the text fields, and each photo's name, type and size. */
+export interface FakeReceivedReview {
+  apiKey: string | undefined;
+  fields: Record<string, string>;
+  photos: Array<{ name: string; type: string; size: number }>;
 }
 
 export function defaultFakeCrmState(): FakeCrmState {
@@ -102,6 +138,9 @@ export function defaultFakeCrmState(): FakeCrmState {
     websiteApiKey: 'fake-crm-test-api-key',
     forceUnrecognisedErrorBody: false,
     rejectEnquiriesAsInvalid: false,
+    reviewRequests: {},
+    publicReviews: [],
+    reviewSubmitOverride: null,
   };
 }
 
@@ -132,6 +171,10 @@ export class FakeCrmServer {
   readonly receivedEnquiries: CrmEnquiryRequest[] = [];
   /** Every `x-website-api-key` header value received, correct or not — lets a test prove a secret was sent without the fake server ever logging or exposing it elsewhere. */
   readonly receivedApiKeys: Array<string | undefined> = [];
+  /** Every `POST /public/reviews` this server received, accepted or not. */
+  readonly receivedReviews: FakeReceivedReview[] = [];
+  /** The `x-website-api-key` sent on each `GET /public/review-requests/:token`. */
+  readonly reviewRequestApiKeys: Array<string | undefined> = [];
 
   get url(): string {
     if (!this.server) throw new Error('FakeCrmServer.start() has not been called yet.');
@@ -148,6 +191,8 @@ export class FakeCrmServer {
     this.state = defaultFakeCrmState();
     this.receivedEnquiries.length = 0;
     this.receivedApiKeys.length = 0;
+    this.receivedReviews.length = 0;
+    this.reviewRequestApiKeys.length = 0;
   }
 
   async start(): Promise<void> {
@@ -185,6 +230,11 @@ export class FakeCrmServer {
       if (method === 'GET' && path === '/public/categories') return send(res, 200, this.state.categories);
       if (method === 'GET' && path === '/public/sitemap') return send(res, 200, this.state.sitemap);
       if (method === 'POST' && path === '/public/enquiries') return await this.handleEnquiry(req, res);
+      if (method === 'GET' && path.startsWith('/public/review-requests/')) {
+        return this.handleReviewRequest(req, decodeURIComponent(path.slice('/public/review-requests/'.length)), res);
+      }
+      if (method === 'GET' && path === '/public/reviews') return this.handlePublicReviews(url, res);
+      if (method === 'POST' && path === '/public/reviews') return await this.handleReviewSubmit(req, res);
 
       sendCrmError(res, 404, 'NOT_FOUND', `No fake route for ${method} ${path}`);
     } catch (error) {
@@ -275,5 +325,59 @@ export class FakeCrmServer {
     // itself happens on a real CRM, against real Cloudflare, never here.
     this.receivedEnquiries.push(enquiry);
     send(res, 200, { ok: true });
+  }
+
+  private handleReviewRequest(req: IncomingMessage, token: string, res: ServerResponse): void {
+    const apiKey = req.headers['x-website-api-key'];
+    const providedKey = Array.isArray(apiKey) ? apiKey[0] : apiKey;
+    this.reviewRequestApiKeys.push(providedKey);
+    if (providedKey !== this.state.websiteApiKey) {
+      sendCrmError(res, 401, 'API_KEY_INVALID', 'Missing or incorrect x-website-api-key.');
+      return;
+    }
+    const entry = this.state.reviewRequests[token];
+    if (!entry) return send(res, 410, { reason: 'not_found' });
+    if ('reason' in entry) return send(res, 410, { reason: entry.reason });
+    send(res, 200, entry);
+  }
+
+  private handlePublicReviews(url: URL, res: ServerResponse): void {
+    const limit = Math.max(1, Math.min(50, Number(url.searchParams.get('limit') ?? '12') || 12));
+    const start = Number(url.searchParams.get('cursor') ?? '0') || 0;
+    const items = this.state.publicReviews.slice(start, start + limit);
+    const next = start + limit;
+    send(res, 200, { items, nextCursor: next < this.state.publicReviews.length ? String(next) : null });
+  }
+
+  private async handleReviewSubmit(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const apiKey = req.headers['x-website-api-key'];
+    const providedKey = Array.isArray(apiKey) ? apiKey[0] : apiKey;
+
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    const form = await new Response(Buffer.concat(chunks), {
+      headers: { 'content-type': String(req.headers['content-type'] ?? '') },
+    }).formData();
+    const fields: Record<string, string> = {};
+    const photos: FakeReceivedReview['photos'] = [];
+    for (const [name, value] of form.entries()) {
+      if (typeof value === 'string') fields[name] = value;
+      else photos.push({ name: value.name, type: value.type, size: value.size });
+    }
+    this.receivedReviews.push({ apiKey: providedKey, fields, photos });
+
+    if (providedKey !== this.state.websiteApiKey) {
+      sendCrmError(res, 401, 'API_KEY_INVALID', 'Missing or incorrect x-website-api-key.');
+      return;
+    }
+    if (this.state.reviewSubmitOverride) {
+      send(res, this.state.reviewSubmitOverride.status, this.state.reviewSubmitOverride.body);
+      return;
+    }
+    const entry = this.state.reviewRequests[fields.token ?? ''];
+    if (!entry) return send(res, 410, { reason: 'not_found' });
+    if ('reason' in entry) return send(res, 410, { reason: entry.reason });
+    this.state.reviewRequests = { ...this.state.reviewRequests, [fields.token]: { reason: 'used' } };
+    send(res, 201, { id: `fake-review-${this.receivedReviews.length}`, status: 'PENDING' });
   }
 }
