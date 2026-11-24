@@ -9,8 +9,9 @@ import {
   validateReviewFields,
   type ReviewFieldErrors,
 } from '@/lib/review-form-rules';
-import { submitReview } from '@/server/reviews/crm-reviews';
+import { submitReview, type SubmitReviewResult } from '@/server/reviews/crm-reviews';
 import { REVIEWS_PAGE_SIZE, getReviewsPage } from '@/server/reviews/get-reviews';
+import { previewReviewLink, submitPreviewReview } from '@/server/reviews/review-preview';
 
 import { apiFailure, apiSuccess, handleRoute } from '../_lib/json';
 
@@ -62,8 +63,11 @@ export async function POST(request: NextRequest) {
     }
 
     const token = text(form, 'token');
-    if (!isPlausibleReviewToken(token)) {
-      return NextResponse.json({ error: 'This review link is not valid.', reason: 'not_found' }, { status: 410 });
+    // A local preview link (USE_FIXTURES=1, never in production) is checked and "sent" without the CRM.
+    const preview = await previewReviewLink(token);
+    if (preview ? preview.status !== 'valid' : !isPlausibleReviewToken(token)) {
+      const reason = preview?.status === 'invalid' ? preview.reason : 'not_found';
+      return NextResponse.json({ error: 'This review link is not valid.', reason }, { status: 410 });
     }
 
     const ratingText = text(form, 'rating');
@@ -93,7 +97,8 @@ export async function POST(request: NextRequest) {
     outgoing.set('turnstileToken', text(form, 'turnstileToken'));
     for (const photo of photos) outgoing.append('photos', photo, photo.name);
 
-    const result = await submitReview(outgoing);
+    // A preview link never falls through to the real CRM.
+    const result: SubmitReviewResult = preview ? ((await submitPreviewReview(token)) ?? { status: 'failed' }) : await submitReview(outgoing);
     switch (result.status) {
       case 'created':
         return apiSuccess({ received: true }, 201);

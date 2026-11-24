@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { getSite } from '@/server/crm/client';
 import { checkReviewRequest, type ReviewRequestCheck } from '@/server/reviews/crm-reviews';
+import { previewReviewLink } from '@/server/reviews/review-preview';
 import { isPlausibleReviewToken } from '@/lib/review-form-rules';
 import { resolveSiteContact } from '@/lib/site-contact';
 
@@ -35,8 +36,14 @@ interface ReviewPageProps {
  */
 export default async function ReviewPage({ params }: ReviewPageProps) {
   const { token } = await params;
+  // A local preview link (USE_FIXTURES=1, never in production) never reaches the CRM.
+  const preview = await previewReviewLink(token);
   const [check, site] = await Promise.all([
-    isPlausibleReviewToken(token) ? checkReviewRequest(token) : Promise.resolve<ReviewRequestCheck>({ status: 'invalid', reason: 'not_found' }),
+    preview
+      ? Promise.resolve(preview)
+      : isPlausibleReviewToken(token)
+        ? checkReviewRequest(token)
+        : Promise.resolve<ReviewRequestCheck>({ status: 'invalid', reason: 'not_found' }),
     getSite(),
   ]);
   const contact = resolveSiteContact(site.settings);
