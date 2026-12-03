@@ -6,7 +6,8 @@ import { getTourBySlug } from '@/server/crm/client';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { PhotoPlaceholder } from '@/components/ui/photo-placeholder';
 import { PriceOnRequest } from '@/components/ui/price-on-request';
-import { isSafeMediaUrl } from '@/lib/cloudinary-url';
+import { tourPhotos } from '@/lib/tour-detail';
+import { TourGallery } from '@/components/tour-detail/TourGallery';
 import { formatTourDuration } from '@/lib/duration';
 import { formatCrmPrice } from '@/lib/rupees';
 import { PackageDetailCtas } from '@/components/tour-packages/PackageDetailCtas';
@@ -65,7 +66,7 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
   const tour = result.tour;
   const priceLabel = formatCrmPrice(tour.price);
   const durationLabel = formatTourDuration(tour.durationDays, tour.durationNights);
-  const galleryUrls = tour.gallery.filter((image) => isSafeMediaUrl(image.url));
+  const photos = tourPhotos(tour);
 
   return (
     <SiteShell activePath="/tour-packages" pageLabel={tour.name}>
@@ -90,41 +91,11 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
           </p>
         )}
 
-        <PhotoPlaceholder
-          photoKey={tour.name}
-          imageUrl={tour.coverImageUrl}
-          // Production incident 2026-10-27: `tour.primaryPlace` can be
-          // `null` for a tour with no place assigned yet — see
-          // `CrmTourCard.primaryPlace`'s own comment.
-          alt={tour.primaryPlace ? `${tour.name} — ${tour.primaryPlace.name}` : tour.name}
-          className="h-[280px] w-full rounded-18 760:h-[380px]"
-        />
-
-        {galleryUrls.length > 0 && (
-          <section aria-labelledby="tour-gallery-heading" className="flex flex-col gap-3">
-            <h2 id="tour-gallery-heading" className="text-16 font-extrabold text-gty-ink">
-              Photos
-            </h2>
-            <ul className="flex flex-wrap gap-3">
-              {galleryUrls.map((image, index) => (
-                <li key={image.url}>
-                  <a
-                    href={image.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="block overflow-hidden rounded-12 border border-gty-border transition-transform duration-gty-fast ease-gty hover:-translate-y-[2px]"
-                  >
-                    <PhotoPlaceholder
-                      photoKey={tour.name}
-                      imageUrl={image.url}
-                      alt={image.alt || `${tour.name} — photo ${index + 1} of ${galleryUrls.length}`}
-                      className="h-[110px] w-[150px]"
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {/* Round 7, Part A: cover + gallery in one photo area; the old separate "Photos" section is gone. */}
+        {photos.length > 0 ? (
+          <TourGallery photos={photos} tourName={tour.name} tagline={tour.shortDescription} />
+        ) : (
+          <PhotoPlaceholder photoKey={tour.name} alt={tour.name} className="h-[280px] w-full rounded-3xl 760:h-[380px]" />
         )}
 
         <div className="flex flex-wrap items-center gap-[10px]">

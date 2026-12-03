@@ -163,9 +163,10 @@ describe('the tour detail page against a real fake CRM server, end to end', () =
     const element = await PackageDetailPage({ params: Promise.resolve({ slug: 'live-to-website-test-tour-by-mann' }), searchParams: Promise.resolve({}) } );
     const html = renderToStaticMarkup(element);
 
-    expect(html).toContain(`src="${r2TourDetail.coverImageUrl}"`);
-    expect(html).toContain(`src="${r2TourDetail.gallery[0].url}"`);
-    expect(html).toContain(`src="${r2TourDetail.gallery[1].url}"`);
+    // Round 7: photos render through next/image, whose src is /_next/image?url=<encoded original>.
+    for (const url of [r2TourDetail.coverImageUrl, r2TourDetail.gallery[0].url, r2TourDetail.gallery[1].url]) {
+      expect(html).toContain(`/_next/image?url=${encodeURIComponent(url)}`);
+    }
     expect(html).not.toContain('Image placeholder');
   });
 

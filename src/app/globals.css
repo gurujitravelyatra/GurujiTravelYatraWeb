@@ -309,6 +309,11 @@
   /* Brief §A8 (2026-11-14): duration is now per-instance (7s/name) via `RouteMarquee`'s inline `--marquee-duration`; 48s is only the fallback if that var is ever unset. */
   --animate-redux-marquee: redux-marquee var(--marquee-duration, 48s) linear infinite;
   --animate-redux-pulse-ring: redux-pulse-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  /* Round 7: the tour page's all-photos view and lightbox fade in over 200ms (Avian reference, measured). */
+  --animate-tour-fade-in: tour-fade-in 200ms ease-out;
+  /* Round 7: card hover shadow measured on the Emergent reference. */
+  --shadow-tour-card-hover: 0 8px 30px -14px rgba(17, 24, 39, 0.2);
+  --shadow-tour-day-open: 0 10px 40px -18px rgba(220, 38, 38, 0.25);
 }
 
 @keyframes redux-marquee {
@@ -347,6 +352,15 @@
 @media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
   .postcard-float {
     animation: redux-postcard-float var(--postcard-duration, 5s) ease-in-out var(--postcard-delay, 0s) infinite;
+  }
+}
+
+@keyframes tour-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 

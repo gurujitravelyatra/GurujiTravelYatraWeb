@@ -161,32 +161,46 @@ describe('a tour whose CRM response is full of XSS payloads', () => {
     expect(html).toContain('&quot;&gt;&lt;script&gt;');
   });
 
+  /**
+   * Round 7 (2026-12-04): photos now render through `next/image` inside the
+   * tour gallery (`data-testid="tour-gallery"`), so every <img> src is
+   * `/_next/image?url=<encoded original>`. Decode it before checking: the
+   * guard is still "only the one safe gallery URL ever reaches the page".
+   */
   it('renders the one legitimate gallery image and drops the hostile ones', async () => {
     const element = await PackageDetailPage({ params: Promise.resolve({ slug: PLANTED.slug }), searchParams: Promise.resolve({}) });
     const html = renderToStaticMarkup(element);
 
-    expect(html).toContain('res.cloudinary.com/demo/image/upload');
-
     const document = new DOMParser().parseFromString(html, 'text/html');
-    const gallery = document.querySelector('section[aria-labelledby="tour-gallery-heading"]');
+    const gallery = document.querySelector('[data-testid="tour-gallery"]');
     expect(gallery).not.toBeNull();
 
-    const urls = [
-      ...Array.from(gallery!.querySelectorAll('a[href]')).map((a) => a.getAttribute('href') ?? ''),
-      ...Array.from(document.querySelectorAll('img[src]')).map((img) => img.getAttribute('src') ?? ''),
-    ];
+    const originals = Array.from(gallery!.querySelectorAll('img[src]')).map((img) => {
+      const src = img.getAttribute('src') ?? '';
+      return src.startsWith('/_next/image?') ? new URLSearchParams(src.split('?')[1]).get('url') ?? '' : src;
+    });
 
-    expect(urls.length).toBeGreaterThan(0);
-    expect(urls.filter((url) => !url.startsWith('https://res.cloudinary.com/') && !url.startsWith('/'))).toEqual([]);
-    expect(gallery!.querySelectorAll('a[href]').length).toBe(1);
+    expect(originals.length).toBeGreaterThan(0);
+    expect(new Set(originals)).toEqual(new Set(['https://res.cloudinary.com/demo/image/upload/v1/g1.jpg']));
   });
 
-  it('falls back to the placeholder for a hostile COVER url rather than emitting it', async () => {
+  it('never emits the hostile COVER url, and shows the safe gallery photo in its place', async () => {
     const element = await PackageDetailPage({ params: Promise.resolve({ slug: PLANTED.slug }), searchParams: Promise.resolve({}) });
     const html = renderToStaticMarkup(element);
 
-    expect(html).not.toContain('src="javascript:');
+    expect(html).not.toMatch(/(src|href|srcSet)="[^"]*javascript:/i);
+    expect(html).not.toContain('Image placeholder');
+    expect(html).toContain(encodeURIComponent('https://res.cloudinary.com/demo/image/upload/v1/g1.jpg'));
+  });
+
+  it('falls back to the placeholder when no photo at all is safe', async () => {
+    mockGetTourBySlug.mockResolvedValue({ status: 'found', tour: { ...PLANTED, gallery: PLANTED.gallery.filter((image) => !image.url.includes('cloudinary')) } });
+    const element = await PackageDetailPage({ params: Promise.resolve({ slug: PLANTED.slug }), searchParams: Promise.resolve({}) });
+    const html = renderToStaticMarkup(element);
+
+    expect(html).not.toMatch(/(src|href|srcSet)="[^"]*javascript:/i);
     expect(html).toContain('Image placeholder');
+    expect(html).not.toContain('data-testid="tour-gallery"');
   });
 
   it('the lookalike host does not satisfy the check', () => {
