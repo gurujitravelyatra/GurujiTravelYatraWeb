@@ -8,9 +8,8 @@ import { PhotoPlaceholder } from '@/components/ui/photo-placeholder';
 import { PriceOnRequest } from '@/components/ui/price-on-request';
 import { tourPhotos } from '@/lib/tour-detail';
 import { TourGallery } from '@/components/tour-detail/TourGallery';
-import { formatTourDuration } from '@/lib/duration';
 import { formatCrmPrice } from '@/lib/rupees';
-import { PackageDetailCtas } from '@/components/tour-packages/PackageDetailCtas';
+import { TourHeader } from '@/components/tour-detail/TourHeader';
 
 interface PackageDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -33,8 +32,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const result = await getTourBySlug(slug);
   if (result.status !== 'found') return {};
+  // Round 7, Part B: the tab title is the tour's name. Several live CRM
+  // seoTitle values are slugs ("kashmir-tour", "vaishnodevi"), which made tab
+  // titles like "kashmir-tour · Guruji Travel Yatra", so seoTitle is not used.
   return {
-    title: result.tour.seoTitle || result.tour.name,
+    title: result.tour.name,
     description: result.tour.seoDescription || result.tour.shortDescription,
   };
 }
@@ -65,56 +67,53 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
 
   const tour = result.tour;
   const priceLabel = formatCrmPrice(tour.price);
-  const durationLabel = formatTourDuration(tour.durationDays, tour.durationNights);
   const photos = tourPhotos(tour);
 
   return (
     <SiteShell activePath="/tour-packages" pageLabel={tour.name}>
-      <div className="mx-auto flex max-w-[900px] flex-col gap-6 px-gx py-8">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-[6px] text-13 text-gty-subtle">
-          <Link href="/" className="transition-colors duration-gty-fast ease-gty hover:text-gty-primary">
-            Home
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link href="/tour-packages" className="transition-colors duration-gty-fast ease-gty hover:text-gty-primary">
-            Tour Packages
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page" className="text-gty-ink-soft">
-            {tour.name}
-          </span>
-        </nav>
+      {/*
+        Round 7: the page sits on our home page's secondary background
+        (redux-cream) with white cards on it. The negative margin pulls the
+        cream up behind the floating navbar, over the padding SiteShell's
+        <main> adds for it, so there is no white band at the top.
+      */}
+      <div className="-mt-[104px] bg-redux-cream pt-[104px] font-redux-sans sm:-mt-[112px] sm:pt-[112px]" data-testid="tour-page">
+        <div className="mx-auto max-w-[1320px] px-4 pb-10 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 py-4 text-sm text-redux-ink-mute">
+            <Link href="/" className="rounded text-redux-ink-mute transition-colors hover:text-redux-crimson">
+              Home
+            </Link>
+            <span aria-hidden="true">/</span>
+            <Link href="/tour-packages" className="rounded text-redux-ink-mute transition-colors hover:text-redux-crimson">
+              Tour Packages
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" className="text-redux-ink-soft">
+              {tour.name}
+            </span>
+          </nav>
 
-        {note && tour.category === 'Group' && (
-          <p role="status" className="rounded-14 border border-gty-border-2 bg-gty-red-150 px-5 py-3 text-13-5 font-semibold text-gty-primary">
-            {note}
-          </p>
-        )}
+          {note && tour.category === 'Group' && (
+            <p role="status" className="mb-4 rounded-2xl border border-red-100 bg-redux-crimson-tint px-5 py-3 text-sm font-semibold text-redux-crimson">
+              {note}
+            </p>
+          )}
 
-        {/* Round 7, Part A: cover + gallery in one photo area; the old separate "Photos" section is gone. */}
-        {photos.length > 0 ? (
-          <TourGallery photos={photos} tourName={tour.name} tagline={tour.shortDescription} />
-        ) : (
-          <PhotoPlaceholder photoKey={tour.name} alt={tour.name} className="h-[280px] w-full rounded-3xl 760:h-[380px]" />
-        )}
+          {/* Round 7, Part A: cover + gallery in one photo area; the old separate "Photos" section is gone. */}
+          {photos.length > 0 ? (
+            <TourGallery photos={photos} tourName={tour.name} tagline={tour.shortDescription} />
+          ) : (
+            <PhotoPlaceholder photoKey={tour.name} alt={tour.name} className="h-[280px] w-full rounded-3xl 760:h-[380px]" />
+          )}
 
-        <div className="flex flex-wrap items-center gap-[10px]">
-          <span className="inline-flex items-center gap-[6px] rounded-pill bg-gty-red-150 px-3 py-[6px] text-12-5 font-semibold text-gty-primary">
-            {tour.category}
-          </span>
+          {/* Round 7, Part B: the header sits BELOW the photos (the reference has it above). */}
+          <div className="mt-8 sm:mt-10">
+            <TourHeader tour={tour} />
+          </div>
         </div>
 
-        <h1 className="text-29 font-extrabold leading-[1.15] tracking-tightest text-gty-ink 760:text-36">{tour.name}</h1>
-
-        <p className="flex items-center gap-[7px] text-14 text-gty-body">
-          <span aria-hidden="true" className="text-gty-subtle">
-            ⏱
-          </span>
-          {durationLabel}
-        </p>
-        <p className="text-15 leading-[1.5] text-gty-body">{tour.description || tour.shortDescription}</p>
-
-        <div className="h-px bg-gty-border-4" />
+        <div className="mx-auto flex max-w-[900px] flex-col gap-6 px-gx py-8">
+        <p className="text-15 leading-[1.5] text-gty-body">{tour.description}</p>
 
         {/* A single GST-inclusive price, or the per-tier prices if the CRM has configured any — never a struck-through "was" price or a "Save ₹X" badge, which this contract has no field for. */}
         {tour.pricingOptions.length > 0 ? (
@@ -227,8 +226,7 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
             <p className="text-13-5 leading-[1.6] text-gty-body">{tour.cancellationPolicy}</p>
           </section>
         )}
-
-        <PackageDetailCtas packageName={tour.name} slug={tour.slug} hasBrochure={tour.hasBrochure} category={tour.category} />
+        </div>
       </div>
     </SiteShell>
   );

@@ -153,7 +153,8 @@ describe('a tour whose CRM response is full of XSS payloads', () => {
   it('puts the payload in metadata as data, not as markup', async () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: PLANTED.slug }) });
 
-    expect(metadata.title).toBe(PLANTED.seoTitle);
+    // Round 7, Part B: the title is the tour name (the CRM's seoTitle held slugs such as "kashmir-tour").
+    expect(metadata.title).toBe(PLANTED.name);
     expect(typeof metadata.description).toBe('string');
 
     const html = renderToStaticMarkup(<meta name="description" content={String(metadata.description)} />);

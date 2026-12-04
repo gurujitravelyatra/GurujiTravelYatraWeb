@@ -2,7 +2,7 @@
 
 import type { CrmCategory } from '@/server/crm/types';
 import { useModal } from '@/components/modals/modal-context';
-import { Button } from '@/components/ui/button';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 
 export interface PackageDetailCtasProps {
   packageName: string;
@@ -35,15 +35,26 @@ export function PackageDetailCtas({ packageName, slug, hasBrochure, category }: 
   const context = { label: 'Package', value: packageName, tourSlug: slug };
   const primaryLabel = category === 'Group' ? 'Enquire Now' : 'Plan This Trip';
 
+  // Round 7, Part B (Emergent header, measured): red pill + outline pill, 46px tall, full width on phones.
   return (
-    <div className="flex flex-wrap gap-3">
-      <Button type="button" variant="primary" onClick={() => openEnquiry(context)}>
-        {primaryLabel} <span aria-hidden="true">→</span>
-      </Button>
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:justify-end">
+      <button
+        type="button"
+        onClick={() => openEnquiry(context)}
+        className="group inline-flex items-center justify-center gap-2 rounded-full bg-redux-crimson px-6 py-3 text-sm font-bold text-white shadow-sm outline-none transition-colors hover:bg-redux-crimson-dark focus-visible:ring-2 focus-visible:ring-redux-crimson focus-visible:ring-offset-2"
+      >
+        {primaryLabel}
+        <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+      </button>
       {hasBrochure && (
-        <Button type="button" variant="default" onClick={() => openBrochure(context)}>
-          Download Brochure <span aria-hidden="true">↓</span>
-        </Button>
+        <button
+          type="button"
+          onClick={() => openBrochure(context)}
+          className="inline-flex items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-bold text-redux-ink outline-none transition-colors hover:border-redux-crimson hover:text-redux-crimson focus-visible:ring-2 focus-visible:ring-redux-crimson focus-visible:ring-offset-2"
+        >
+          Download Brochure
+          <ArrowDown size={16} aria-hidden="true" />
+        </button>
       )}
     </div>
   );
