@@ -99,7 +99,8 @@ function WhatsAppNumberBlock({ contact }: { contact: SiteContact }) {
  */
 export function WhatsAppCtaSection({ contact }: WhatsAppCtaSectionProps) {
   return (
-    <section className="bg-white px-4 py-16 pb-20 sm:px-6 sm:pb-28 lg:px-8">
+    // Round 7, Part C: `id="contact"` is the tour page mini navbar's "Contact" target; the scroll margin clears the floating navbar.
+    <section id="contact" className="scroll-mt-[96px] bg-white px-4 py-16 pb-20 sm:px-6 sm:pb-28 lg:px-8">
       <Reveal>
         <div className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[2.5rem] border border-stone-200/80 bg-redux-cream shadow-[0_40px_80px_-45px_rgba(127,18,22,0.45)]">
           <svg

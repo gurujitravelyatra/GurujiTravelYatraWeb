@@ -111,7 +111,8 @@ describe('the tour detail page against a real fake CRM server, end to end', () =
     const html = renderToStaticMarkup(element);
 
     expect(html).toContain('Spiti Valley Circuit');
-    expect(html).toContain('₹42,500');
+    // Round 7: the header price is TourPrice, which wraps the rupee sign in its own span and adds a thin space.
+    expect(html).toMatch(/₹(<\/span>)?\s?42,500/);
     expect(html).toContain('Chandratal Lake');
     expect(html).toContain('Arrival in Shimla');
     expect(html).toContain('Full refund up to 30 days before departure.');

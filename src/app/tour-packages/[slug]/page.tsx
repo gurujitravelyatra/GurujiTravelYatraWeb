@@ -6,10 +6,15 @@ import { getTourBySlug } from '@/server/crm/client';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { PhotoPlaceholder } from '@/components/ui/photo-placeholder';
 import { PriceOnRequest } from '@/components/ui/price-on-request';
-import { tourPhotos } from '@/lib/tour-detail';
+import { fareTiers, tourPhotos, tourRoute } from '@/lib/tour-detail';
 import { TourGallery } from '@/components/tour-detail/TourGallery';
 import { formatCrmPrice } from '@/lib/rupees';
 import { TourHeader } from '@/components/tour-detail/TourHeader';
+import { RouteStrip } from '@/components/tour-detail/RouteStrip';
+import { TourSectionNav, type TourSection } from '@/components/tour-detail/TourSectionNav';
+
+/** Scroll margin for a section the mini navbar links to: clears the floating navbar and the mini navbar. */
+const SECTION_SCROLL = 'scroll-mt-[150px] sm:scroll-mt-[156px]';
 
 interface PackageDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -66,8 +71,20 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
   if (result.status === 'redirect') redirect(`/tour-packages/${result.redirectTo}`);
 
   const tour = result.tour;
-  const priceLabel = formatCrmPrice(tour.price);
   const photos = tourPhotos(tour);
+  const route = tourRoute(tour);
+  const tiers = fareTiers(tour.pricingOptions);
+  const hasOverview = Boolean(tour.description.trim()) || tour.highlights.length > 0;
+  const hasInclusions = tour.inclusions.length > 0 || tour.exclusions.length > 0;
+  // Round 7, Part C: the mini navbar links only to sections this tour has, in page order. "Contact" is the
+  // site-wide WhatsApp box (`WhatsAppCtaSection`, id="contact") that SiteShell renders after every page.
+  const sections: TourSection[] = [
+    ...(hasOverview ? [{ id: 'overview', label: 'Overview' }] : []),
+    ...(tour.itinerary.length > 0 ? [{ id: 'itinerary', label: 'Itinerary' }] : []),
+    ...(hasInclusions ? [{ id: 'inclusions', label: 'Inclusions & Exclusions' }] : []),
+    ...(tiers.length > 0 ? [{ id: 'fares', label: 'Fares' }] : []),
+    { id: 'contact', label: 'Contact' },
+  ];
 
   return (
     <SiteShell activePath="/tour-packages" pageLabel={tour.name}>
@@ -110,122 +127,105 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
           <div className="mt-8 sm:mt-10">
             <TourHeader tour={tour} />
           </div>
+
+          {/* Round 7, Part C: route row (only when the CRM has two or more stops). */}
+          <div className="mt-8">
+            <RouteStrip stops={route} />
+          </div>
         </div>
 
-        <div className="mx-auto flex max-w-[900px] flex-col gap-6 px-gx py-8">
-        <p className="text-15 leading-[1.5] text-gty-body">{tour.description}</p>
+        <TourSectionNav sections={sections} />
 
-        {/* A single GST-inclusive price, or the per-tier prices if the CRM has configured any — never a struck-through "was" price or a "Save ₹X" badge, which this contract has no field for. */}
-        {tour.pricingOptions.length > 0 ? (
-          <div className="flex flex-col gap-3">
-            <h2 className="text-16 font-extrabold text-gty-ink">Pricing</h2>
-            <ul className="flex flex-wrap gap-3">
-              {tour.pricingOptions.map((option) => {
-                const optionPrice = formatCrmPrice(option.price);
-                return (
-                  <li
-                    key={option.label}
-                    className="flex min-w-[180px] flex-col gap-1 rounded-14 border border-gty-border bg-gty-surface-3 px-4 py-3"
-                  >
+        <div className="mx-auto flex max-w-[1320px] flex-col gap-14 px-4 py-12 sm:gap-16 sm:px-6 sm:py-16 lg:px-8">
+          {hasOverview && (
+            <section id="overview" aria-label="Overview" className={SECTION_SCROLL}>
+              {tour.description && <p className="text-15 leading-[1.5] text-gty-body">{tour.description}</p>}
+              {tour.highlights.length > 0 && (
+                <ul className="mt-4 flex flex-col gap-[6px] text-14 text-gty-body">
+                  {tour.highlights.map((highlight) => (
+                    <li key={highlight}>{highlight}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {tour.itinerary.length > 0 && (
+            <section id="itinerary" aria-label="Itinerary" className={SECTION_SCROLL}>
+              <ol className="flex flex-col gap-3">
+                {tour.itinerary.map((day) => (
+                  <li key={day.day} className="rounded-14 border border-gty-border bg-white px-4 py-3">
+                    <p className="text-13 font-bold text-gty-ink">
+                      Day {day.day}: {day.title}
+                    </p>
+                    <p className="text-13-5 text-gty-body">{day.detail}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {/* User decision (2026-11-14, Trip Finder business rules, item 1): only Group tours have fixed departures/seats to show here. */}
+          {tour.category === 'Group' && tour.departures.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-16 font-extrabold text-gty-ink">Upcoming departures</h2>
+              <ul className="flex flex-wrap gap-3">
+                {tour.departures.map((departure) => (
+                  <li key={departure.date} className="flex min-w-[160px] flex-col gap-1 rounded-14 border border-gty-border bg-white px-4 py-3">
+                    <span className="text-13 font-bold text-gty-ink">{departure.date}</span>
+                    <span className="text-12-5 text-gty-body">{departure.soldOut ? 'Sold out' : `${departure.seatsLeft} seats left`}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {tour.cancellationPolicy && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-16 font-extrabold text-gty-ink">Cancellation Policy</h2>
+              <p className="text-13-5 leading-[1.6] text-gty-body">{tour.cancellationPolicy}</p>
+            </section>
+          )}
+
+          {hasInclusions && (
+            <section id="inclusions" aria-label="Inclusions and exclusions" className={`grid gap-6 760:grid-cols-2 ${SECTION_SCROLL}`}>
+              {tour.inclusions.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <h2 className="text-16 font-extrabold text-gty-ink">Inclusions</h2>
+                  <ul className="flex flex-col gap-[6px] text-13-5 text-gty-body">
+                    {tour.inclusions.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {tour.exclusions.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <h2 className="text-16 font-extrabold text-gty-ink">Exclusions</h2>
+                  <ul className="flex flex-col gap-[6px] text-13-5 text-gty-body">
+                    {tour.exclusions.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
+
+          {tiers.length > 0 && (
+            <section id="fares" aria-label="Fares" className={`flex flex-col gap-3 ${SECTION_SCROLL}`}>
+              <h2 className="text-16 font-extrabold text-gty-ink">Pricing</h2>
+              <ul className="flex flex-wrap gap-3">
+                {tour.pricingOptions.map((option) => (
+                  <li key={option.label} className="flex min-w-[180px] flex-col gap-1 rounded-14 border border-gty-border bg-white px-4 py-3">
                     <span className="text-13 font-bold text-gty-ink">{option.label}</span>
-                    <span className="text-20 font-extrabold text-gty-primary">
-                      {optionPrice ?? <PriceOnRequest interactive={false} />}
-                    </span>
+                    <span className="text-20 font-extrabold text-gty-primary">{formatCrmPrice(option.price) ?? <PriceOnRequest interactive={false} />}</span>
                     {option.note && <span className="text-11-5 text-gty-subtle">{option.note}</span>}
                   </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : priceLabel ? (
-          <span className="text-29 font-extrabold text-gty-primary">{priceLabel}</span>
-        ) : (
-          <PriceOnRequest />
-        )}
-
-        {tour.highlights.length > 0 && (
-          <section className="flex flex-col gap-2">
-            <h2 className="text-16 font-extrabold text-gty-ink">Highlights</h2>
-            <ul className="flex flex-col gap-[6px] text-14 text-gty-body">
-              {tour.highlights.map((highlight) => (
-                <li key={highlight} className="flex gap-2">
-                  <span aria-hidden="true" className="text-gty-primary">
-                    ✓
-                  </span>
-                  {highlight}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {tour.itinerary.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-16 font-extrabold text-gty-ink">Itinerary</h2>
-            <ol className="flex flex-col gap-3">
-              {tour.itinerary.map((day) => (
-                <li key={day.day} className="rounded-14 border border-gty-border bg-gty-surface-3 px-4 py-3">
-                  <p className="text-13 font-bold text-gty-ink">
-                    Day {day.day}: {day.title}
-                  </p>
-                  <p className="text-13-5 text-gty-body">{day.detail}</p>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {(tour.inclusions.length > 0 || tour.exclusions.length > 0) && (
-          <section className="grid gap-6 760:grid-cols-2">
-            {tour.inclusions.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <h2 className="text-16 font-extrabold text-gty-ink">Inclusions</h2>
-                <ul className="flex flex-col gap-[6px] text-13-5 text-gty-body">
-                  {tour.inclusions.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {tour.exclusions.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <h2 className="text-16 font-extrabold text-gty-ink">Exclusions</h2>
-                <ul className="flex flex-col gap-[6px] text-13-5 text-gty-body">
-                  {tour.exclusions.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* User decision (2026-11-14, Trip Finder business rules, item 1): only Group tours have fixed departures/seats to show here. */}
-        {tour.category === 'Group' && tour.departures.length > 0 && (
-          <section className="flex flex-col gap-2">
-            <h2 className="text-16 font-extrabold text-gty-ink">Upcoming departures</h2>
-            <ul className="flex flex-wrap gap-3">
-              {tour.departures.map((departure) => (
-                <li
-                  key={departure.date}
-                  className="flex min-w-[160px] flex-col gap-1 rounded-14 border border-gty-border bg-gty-surface-3 px-4 py-3"
-                >
-                  <span className="text-13 font-bold text-gty-ink">{departure.date}</span>
-                  <span className="text-12-5 text-gty-body">
-                    {departure.soldOut ? 'Sold out' : `${departure.seatsLeft} seats left`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {tour.cancellationPolicy && (
-          <section className="flex flex-col gap-2">
-            <h2 className="text-16 font-extrabold text-gty-ink">Cancellation Policy</h2>
-            <p className="text-13-5 leading-[1.6] text-gty-body">{tour.cancellationPolicy}</p>
-          </section>
-        )}
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </div>
     </SiteShell>
