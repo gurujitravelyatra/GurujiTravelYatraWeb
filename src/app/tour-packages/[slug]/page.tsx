@@ -5,7 +5,6 @@ import { notFound, redirect } from 'next/navigation';
 import { getTourBySlug } from '@/server/crm/client';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { PhotoPlaceholder } from '@/components/ui/photo-placeholder';
-import { PriceOnRequest } from '@/components/ui/price-on-request';
 import { fareTiers, tourPhotos, tourRoute } from '@/lib/tour-detail';
 import { TourGallery } from '@/components/tour-detail/TourGallery';
 import { formatCrmPrice } from '@/lib/rupees';
@@ -15,6 +14,7 @@ import { TourSectionNav, type TourSection } from '@/components/tour-detail/TourS
 import { ItineraryAccordion } from '@/components/tour-detail/ItineraryAccordion';
 import { DeparturesSection, InclusionsSection, OverviewSection, PolicySection } from '@/components/tour-detail/TourContentSections';
 import { Reveal } from '@/components/home/Reveal';
+import { FaresSection } from '@/components/tour-detail/FaresSection';
 
 /** Scroll margin for a section the mini navbar links to: clears the floating navbar and the mini navbar. */
 const SECTION_SCROLL = 'scroll-mt-[150px] sm:scroll-mt-[156px]';
@@ -181,18 +181,12 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
             </section>
           )}
 
+          {/* Round 7, Part E: fares and the quick estimate come LAST (the reference has them right after the header). */}
           {tiers.length > 0 && (
-            <section id="fares" aria-label="Fares" className={`flex flex-col gap-3 ${SECTION_SCROLL}`}>
-              <h2 className="text-16 font-extrabold text-gty-ink">Pricing</h2>
-              <ul className="flex flex-wrap gap-3">
-                {tour.pricingOptions.map((option) => (
-                  <li key={option.label} className="flex min-w-[180px] flex-col gap-1 rounded-14 border border-gty-border bg-white px-4 py-3">
-                    <span className="text-13 font-bold text-gty-ink">{option.label}</span>
-                    <span className="text-20 font-extrabold text-gty-primary">{formatCrmPrice(option.price) ?? <PriceOnRequest interactive={false} />}</span>
-                    {option.note && <span className="text-11-5 text-gty-subtle">{option.note}</span>}
-                  </li>
-                ))}
-              </ul>
+            <section id="fares" aria-labelledby="fares-heading" className={SECTION_SCROLL}>
+              <Reveal>
+                <FaresSection tiers={tiers} currency={tour.pricingOptions[0]?.price.currency ?? 'INR'} headingId="fares-heading" />
+              </Reveal>
             </section>
           )}
         </div>
