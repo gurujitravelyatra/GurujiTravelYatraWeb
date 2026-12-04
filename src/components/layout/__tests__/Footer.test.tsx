@@ -60,7 +60,7 @@ describe('Footer', () => {
   it('links the address to a Google Maps search for it, opened in a new tab', () => {
     render(<Footer contact={contact} />);
 
-    const mapsLink = screen.getByRole('link', { name: 'Open our office location in Google Maps' });
+    const mapsLink = screen.getByRole('link', { name: /^Open our office location in Google Maps/ });
     expect(mapsLink).toHaveAttribute('href', contact.addressMapsUrl);
     expect(mapsLink).toHaveAttribute('target', '_blank');
     expect(mapsLink).toHaveAttribute('rel', 'noopener noreferrer');

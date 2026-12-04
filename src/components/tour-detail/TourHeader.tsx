@@ -49,7 +49,7 @@ export function TourHeader({ tour }: { tour: CrmTourDetail }) {
           </p>
         )}
         <ul className="mt-5 flex flex-wrap gap-2" aria-label="Tour facts">
-          <li className={`${CHIP} border-red-100 bg-redux-crimson-tint text-redux-crimson`}>
+          <li className={`${CHIP} border-red-100 bg-redux-crimson-tint text-redux-crimson-dark`}>
             <Clock size={16} aria-hidden="true" />
             {formatTourDuration(tour.durationDays, tour.durationNights)}
           </li>

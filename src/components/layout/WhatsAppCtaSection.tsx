@@ -62,11 +62,12 @@ function WhatsAppNumberBlock({ contact }: { contact: SiteContact }) {
       href={`${contact.whatsappUrl}?text=${encodeURIComponent(WHATSAPP_PREFILL)}`}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Chat with Guruji Travel Yatra on WhatsApp"
       data-testid="whatsapp-number-block"
       className="mt-5 flex w-max max-w-full items-center gap-2 rounded-2xl font-marketing text-black outline-none focus-visible:ring-2 focus-visible:ring-redux-crimson focus-visible:ring-offset-4 focus-visible:ring-offset-redux-cream"
     >
       {WHATSAPP_LOGO}
+      {/* Round 7: the link's name now includes its visible text (Lighthouse "label-content-name-mismatch"); this part is for screen readers only. */}
+      <span className="sr-only">Chat with Guruji Travel Yatra on WhatsApp: </span>
       <span className="flex min-w-0 flex-col">
         <span className="whitespace-nowrap text-[min(14px,calc(6.6vw-9.3px))] font-normal leading-6 md:text-base">
           Don&#39;t wait any longer, Contact us!

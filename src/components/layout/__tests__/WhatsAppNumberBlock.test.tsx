@@ -11,7 +11,7 @@ describe('Round 5, Part 2 — the WhatsApp number block', () => {
   it('is one WhatsApp link with the prefilled text, a new tab and the brief’s accessible name', () => {
     render(<WhatsAppCtaSection contact={resolveSiteContact(null)} />);
 
-    const link = screen.getByRole('link', { name: 'Chat with Guruji Travel Yatra on WhatsApp' });
+    const link = screen.getByRole('link', { name: /^Chat with Guruji Travel Yatra on WhatsApp/ });
     expect(link).toHaveAttribute('href', 'https://wa.me/919099957658?text=Hello%2C%20I%20want%20details%20about%20your%20tours.');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
@@ -25,7 +25,7 @@ describe('Round 5, Part 2 — the WhatsApp number block', () => {
     const contact = resolveSiteContact({ whatsappNumber: '+91 98765 43210' } as Parameters<typeof resolveSiteContact>[0]);
     render(<WhatsAppCtaSection contact={contact} />);
 
-    const link = screen.getByRole('link', { name: 'Chat with Guruji Travel Yatra on WhatsApp' });
+    const link = screen.getByRole('link', { name: /^Chat with Guruji Travel Yatra on WhatsApp/ });
     expect(link.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/919876543210\?text=/);
     expect(link).toHaveTextContent('+91 98765 43210');
   });

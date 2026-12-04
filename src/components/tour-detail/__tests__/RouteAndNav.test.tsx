@@ -24,9 +24,9 @@ describe('RouteStrip', () => {
     render(<RouteStrip stops={['Ahmedabad', 'Jammu', 'Srinagar']} />);
     const stops = within(screen.getByRole('list', { name: 'Route' })).getAllByRole('listitem');
     expect(stops.map((stop) => stop.textContent)).toEqual(['Ahmedabad', 'Jammu', 'Srinagar']);
-    expect(within(stops[0]).getByText('Ahmedabad')).toHaveClass('bg-redux-crimson-tint');
-    expect(within(stops[1]).getByText('Jammu')).not.toHaveClass('bg-redux-crimson-tint');
-    expect(within(stops[2]).getByText('Srinagar')).toHaveClass('bg-redux-crimson-tint');
+    expect(within(stops[0]).getByText('Ahmedabad')).toHaveClass('bg-redux-crimson-tint', 'text-redux-crimson-dark');
+    expect(within(stops[1]).getByText('Jammu')).not.toHaveClass('bg-redux-crimson-tint', 'text-redux-crimson-dark');
+    expect(within(stops[2]).getByText('Srinagar')).toHaveClass('bg-redux-crimson-tint', 'text-redux-crimson-dark');
   });
 
   it('renders nothing without a route', () => {

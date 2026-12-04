@@ -78,7 +78,7 @@ export function ItineraryAccordion({ days, headingId }: { days: CrmItineraryDay[
                   <span
                     aria-hidden="true"
                     className={`flex h-10 w-10 flex-none items-center justify-center rounded-full text-sm font-extrabold transition-colors sm:h-11 sm:w-11 ${
-                      isOpen ? 'bg-redux-crimson text-white' : 'bg-redux-crimson-tint text-redux-crimson'
+                      isOpen ? 'bg-redux-crimson text-white' : 'bg-redux-crimson-tint text-redux-crimson-dark'
                     }`}
                   >
                     {String(day.day).padStart(2, '0')}

@@ -117,7 +117,8 @@ export function Footer({ contact }: FooterProps) {
               href={contact.addressMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              ariaLabel="Open our office location in Google Maps"
+              // Round 7: the name includes the visible address (Lighthouse "label-content-name-mismatch").
+              ariaLabel={`Open our office location in Google Maps: ${contact.address}`}
             >
               <path d="M12 2c3.9 0 7 3.1 7 7 0 5.3-7 13-7 13S5 14.3 5 9c0-3.9 3.1-7 7-7zm0 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />
             </ContactRow>

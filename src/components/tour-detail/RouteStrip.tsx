@@ -19,7 +19,7 @@ export function RouteStrip({ stops }: { stops: string[] }) {
           return (
             <li key={`${stop}-${index}`} className="flex flex-none items-center gap-1">
               {index > 0 && <ChevronRight size={14} aria-hidden="true" className="text-stone-400" />}
-              <span className={`whitespace-nowrap rounded-full px-3 py-1 ${end ? 'bg-redux-crimson-tint text-redux-crimson' : ''}`}>{stop}</span>
+              <span className={`whitespace-nowrap rounded-full px-3 py-1 ${end ? 'bg-redux-crimson-tint text-redux-crimson-dark' : ''}`}>{stop}</span>
             </li>
           );
         })}
