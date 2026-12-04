@@ -2,6 +2,7 @@
 
 import type { CrmCategory } from '@/server/crm/types';
 import { useModal } from '@/components/modals/modal-context';
+import { useEffect, useRef } from 'react';
 import { ArrowDown, ArrowRight } from 'lucide-react';
 
 export interface PackageDetailCtasProps {
@@ -34,10 +35,28 @@ export function PackageDetailCtas({ packageName, slug, hasBrochure, category }: 
   const { openEnquiry, openBrochure } = useModal();
   const context = { label: 'Package', value: packageName, tourSlug: slug };
   const primaryLabel = category === 'Group' ? 'Enquire Now' : 'Plan This Trip';
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Round 7: while these buttons are on screen, the phone Call / WhatsApp / Enquire bar (same actions) slides away,
+  // so it never covers them; it comes back once they scroll out of view. See `html[data-hide-mobile-bar]` in globals.css.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const html = document.documentElement;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) html.dataset.hideMobileBar = '';
+      else delete html.dataset.hideMobileBar;
+    });
+    observer.observe(root);
+    return () => {
+      observer.disconnect();
+      delete html.dataset.hideMobileBar;
+    };
+  }, []);
 
   // Round 7, Part B (Emergent header, measured): red pill + outline pill, 46px tall, full width on phones.
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:justify-end">
+    <div ref={rootRef} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:justify-end">
       <button
         type="button"
         onClick={() => openEnquiry(context)}

@@ -524,3 +524,17 @@
     display: none;
   }
 }
+
+/* Round 7: the phone action bar slides away while a page's own CTA buttons are on screen (PackageDetailCtas sets the attribute). */
+[data-mobile-action-bar] {
+  transition: transform 300ms ease-out, visibility 300ms;
+}
+html[data-hide-mobile-bar] [data-mobile-action-bar] {
+  transform: translateY(100%);
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-mobile-action-bar] {
+    transition: none;
+  }
+}

@@ -20,7 +20,8 @@ export function MobileActionBar({ pageLabel, contact }: MobileActionBarProps) {
   const { openEnquiry } = useModal();
 
   return (
-    <div className="sticky bottom-0 z-40 flex border-t border-gty-border-6 bg-gty-white 760:hidden">
+    // Round 7: `data-mobile-action-bar` lets a page slide this bar away while its own CTA buttons are on screen (globals.css).
+    <div data-mobile-action-bar className="sticky bottom-0 z-40 flex border-t border-gty-border-6 bg-gty-white 760:hidden">
       <a
         href={`tel:${contact.phoneTel}`}
         onClick={() => trackEvent('call_click', { location: 'mobile-action-bar' })}
