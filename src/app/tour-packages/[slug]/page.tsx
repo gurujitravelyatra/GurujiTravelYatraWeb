@@ -12,6 +12,9 @@ import { formatCrmPrice } from '@/lib/rupees';
 import { TourHeader } from '@/components/tour-detail/TourHeader';
 import { RouteStrip } from '@/components/tour-detail/RouteStrip';
 import { TourSectionNav, type TourSection } from '@/components/tour-detail/TourSectionNav';
+import { ItineraryAccordion } from '@/components/tour-detail/ItineraryAccordion';
+import { DeparturesSection, InclusionsSection, OverviewSection, PolicySection } from '@/components/tour-detail/TourContentSections';
+import { Reveal } from '@/components/home/Reveal';
 
 /** Scroll margin for a section the mini navbar links to: clears the floating navbar and the mini navbar. */
 const SECTION_SCROLL = 'scroll-mt-[150px] sm:scroll-mt-[156px]';
@@ -138,77 +141,43 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
 
         <div className="mx-auto flex max-w-[1320px] flex-col gap-14 px-4 py-12 sm:gap-16 sm:px-6 sm:py-16 lg:px-8">
           {hasOverview && (
-            <section id="overview" aria-label="Overview" className={SECTION_SCROLL}>
-              {tour.description && <p className="text-15 leading-[1.5] text-gty-body">{tour.description}</p>}
-              {tour.highlights.length > 0 && (
-                <ul className="mt-4 flex flex-col gap-[6px] text-14 text-gty-body">
-                  {tour.highlights.map((highlight) => (
-                    <li key={highlight}>{highlight}</li>
-                  ))}
-                </ul>
-              )}
+            <section id="overview" aria-labelledby="overview-heading" className={SECTION_SCROLL}>
+              <Reveal>
+                <OverviewSection tour={tour} headingId="overview-heading" />
+              </Reveal>
             </section>
           )}
 
           {tour.itinerary.length > 0 && (
-            <section id="itinerary" aria-label="Itinerary" className={SECTION_SCROLL}>
-              <ol className="flex flex-col gap-3">
-                {tour.itinerary.map((day) => (
-                  <li key={day.day} className="rounded-14 border border-gty-border bg-white px-4 py-3">
-                    <p className="text-13 font-bold text-gty-ink">
-                      Day {day.day}: {day.title}
-                    </p>
-                    <p className="text-13-5 text-gty-body">{day.detail}</p>
-                  </li>
-                ))}
-              </ol>
+            <section id="itinerary" aria-labelledby="itinerary-heading" className={SECTION_SCROLL}>
+              <Reveal>
+                <ItineraryAccordion days={tour.itinerary} headingId="itinerary-heading" />
+              </Reveal>
             </section>
           )}
 
           {/* User decision (2026-11-14, Trip Finder business rules, item 1): only Group tours have fixed departures/seats to show here. */}
           {tour.category === 'Group' && tour.departures.length > 0 && (
-            <section className="flex flex-col gap-2">
-              <h2 className="text-16 font-extrabold text-gty-ink">Upcoming departures</h2>
-              <ul className="flex flex-wrap gap-3">
-                {tour.departures.map((departure) => (
-                  <li key={departure.date} className="flex min-w-[160px] flex-col gap-1 rounded-14 border border-gty-border bg-white px-4 py-3">
-                    <span className="text-13 font-bold text-gty-ink">{departure.date}</span>
-                    <span className="text-12-5 text-gty-body">{departure.soldOut ? 'Sold out' : `${departure.seatsLeft} seats left`}</span>
-                  </li>
-                ))}
-              </ul>
+            <section aria-labelledby="departures-heading">
+              <Reveal>
+                <DeparturesSection departures={tour.departures} headingId="departures-heading" />
+              </Reveal>
             </section>
           )}
 
-          {tour.cancellationPolicy && (
-            <section className="flex flex-col gap-2">
-              <h2 className="text-16 font-extrabold text-gty-ink">Cancellation Policy</h2>
-              <p className="text-13-5 leading-[1.6] text-gty-body">{tour.cancellationPolicy}</p>
+          {tour.cancellationPolicy.trim() && (
+            <section aria-labelledby="policy-heading">
+              <Reveal>
+                <PolicySection policy={tour.cancellationPolicy} headingId="policy-heading" />
+              </Reveal>
             </section>
           )}
 
           {hasInclusions && (
-            <section id="inclusions" aria-label="Inclusions and exclusions" className={`grid gap-6 760:grid-cols-2 ${SECTION_SCROLL}`}>
-              {tour.inclusions.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <h2 className="text-16 font-extrabold text-gty-ink">Inclusions</h2>
-                  <ul className="flex flex-col gap-[6px] text-13-5 text-gty-body">
-                    {tour.inclusions.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {tour.exclusions.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <h2 className="text-16 font-extrabold text-gty-ink">Exclusions</h2>
-                  <ul className="flex flex-col gap-[6px] text-13-5 text-gty-body">
-                    {tour.exclusions.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+            <section id="inclusions" aria-labelledby="inclusions-heading" className={SECTION_SCROLL}>
+              <Reveal>
+                <InclusionsSection inclusions={tour.inclusions} exclusions={tour.exclusions} priceLabel={formatCrmPrice(tour.price) ?? null} headingId="inclusions-heading" />
+              </Reveal>
             </section>
           )}
 
