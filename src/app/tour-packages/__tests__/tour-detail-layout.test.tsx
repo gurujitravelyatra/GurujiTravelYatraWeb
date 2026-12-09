@@ -23,6 +23,8 @@ jest.mock('@/components/layout/SiteShell', () => ({
 const mockGetTourBySlug = jest.fn();
 jest.mock('@/server/crm/client', () => ({
   getTourBySlug: (slug: string) => mockGetTourBySlug(slug),
+  // Round 8: the page reads the site contact for the price card's WhatsApp and phone (null settings: our fallbacks).
+  getSite: () => Promise.resolve({ settings: null }),
 }));
 
 const MEDIA = 'https://media.gurujitravelyatra.com/tour-images';
@@ -55,6 +57,11 @@ const FULL: CrmTourDetail = {
     { name: 'Jammu', slug: 'jammu' },
     { name: 'Srinagar', slug: 'srinagar' },
   ],
+  route: [
+    { place: 'Ahmedabad', nights: null },
+    { place: 'Srinagar', nights: 3 },
+    { place: 'Pahalgam', nights: 2 },
+  ],
   pricingOptions: [{ label: 'Standard', note: '', price: { amount: 17499, currency: 'INR' } }],
   departures: [],
   seoTitle: 'full-tour',
@@ -72,6 +79,7 @@ const SPARSE: CrmTourDetail = {
   exclusions: [],
   gallery: [],
   places: [],
+  route: [],
   pricingOptions: [],
 };
 
@@ -121,6 +129,37 @@ describe('tour page layout (round 7)', () => {
     // One photo: a single full-width tile, no pill.
     expect(html).toContain('col-span-4 row-span-2 rounded-3xl');
     expect(html).not.toContain('Show all images');
+  });
+
+  it('Round 8: the route strip is the CRM route field only, under the header and above the mini navbar', async () => {
+    const html = await renderTour(FULL);
+    const strip = html.slice(html.indexOf('data-testid="tour-route"'), html.indexOf('</ol>', html.indexOf('data-testid="tour-route"')));
+    expect([...strip.matchAll(/<span class="whitespace-nowrap[^"]*">([^<]+)<\/span>/g)].map((match) => match[1])).toEqual(['Ahmedabad', 'Srinagar', 'Pahalgam']);
+    // The tour's places (Jammu, Srinagar) are NOT used for the strip.
+    expect(strip).not.toContain('Jammu');
+    expect(html.indexOf('data-testid="tour-header"')).toBeLessThan(html.indexOf('data-testid="tour-route"'));
+    expect(html.indexOf('data-testid="tour-route"')).toBeLessThan(html.indexOf('data-testid="tour-section-nav"'));
+    // A route of one stop, or none (CRM not deployed), hides the strip.
+    expect(await renderTour({ ...FULL, route: [{ place: 'Srinagar', nights: 3 }] })).not.toContain('data-testid="tour-route"');
+  });
+
+  it('Round 8: the itinerary has two columns with the price card, sticky inside the itinerary section only', async () => {
+    const html = await renderTour(FULL);
+    const section = html.slice(html.indexOf('id="itinerary"'), html.indexOf('id="inclusions"'));
+    expect(section).toContain('lg:grid-cols-[minmax(0,1fr)_340px]');
+    expect(section).toMatch(/<aside[^>]*class="hidden min-w-0 lg:sticky lg:block lg:top-\[160px\]"[^>]*data-testid="tour-price-aside"/);
+    expect(section).toContain('data-testid="tour-price-card"');
+    expect(section).toContain('3 Days / 2 Nights');
+    expect(section).toContain('Srinagar 3N · Pahalgam 2N');
+    expect(section).toContain('href="tel:');
+    expect(section).toMatch(/wa\.me\/[0-9]+\?text=Hello%2C%20I%20want%20details%20about%20the%20Full%20Test%20Tour%20tour\./);
+  });
+
+  it('Round 8: no itinerary days, no itinerary section, no price card, no "Itinerary" link', async () => {
+    const html = await renderTour({ ...FULL, itinerary: [] });
+    expect(html).not.toContain('id="itinerary"');
+    expect(html).not.toContain('tour-price-card');
+    expect(html).not.toContain('href="#itinerary"');
   });
 
   it('the page sits on the cream background', async () => {

@@ -42,6 +42,8 @@ const mockGetTourBySlug = jest.fn();
 
 jest.mock('@/server/crm/client', () => ({
   getTourBySlug: (slug: string) => mockGetTourBySlug(slug),
+  // Round 8: the page reads the site contact for the price card's WhatsApp and phone (null settings: our fallbacks).
+  getSite: () => Promise.resolve({ settings: null }),
 }));
 
 /**
@@ -83,6 +85,7 @@ const PLANTED: CrmTourDetail = {
   ],
   brochureUrl: null,
   places: [],
+  route: [],
   pricingOptions: [],
   departures: [],
   seoTitle: '<script>alert("seo-title")</script>',

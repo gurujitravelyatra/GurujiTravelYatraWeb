@@ -125,7 +125,38 @@ export const crmTourListResponseSchema = z.object({
   pageSize: z.number(),
 });
 
-const crmItineraryDaySchema = z.object({ day: z.number(), title: z.string(), detail: nullableText() });
+// Round 8: `from`/`to`/`mode`/`meals` are optional and not sent by the CRM yet; missing → ''.
+const crmItineraryDaySchema = z.object({
+  day: z.number(),
+  title: z.string(),
+  detail: nullableText(),
+  from: nullableText(),
+  to: nullableText(),
+  mode: nullableText(),
+  meals: nullableText(),
+});
+
+const crmTourRouteStopSchema = z.object({
+  place: z.string(),
+  nights: z.number().int().nonnegative().nullable().optional().transform((value) => value ?? null),
+});
+
+/**
+ * Round 8: `route` is new in the CRM and may be missing until it deploys:
+ * missing / null / not an array → `[]`. Parsed one stop at a time, so a
+ * malformed stop is dropped instead of failing the whole tour (which would
+ * 404 its page).
+ */
+const crmTourRouteSchema = z
+  .unknown()
+  .transform((value) =>
+    Array.isArray(value)
+      ? value.flatMap((stop) => {
+          const parsed = crmTourRouteStopSchema.safeParse(stop);
+          return parsed.success && parsed.data.place.trim() ? [{ place: parsed.data.place.trim(), nights: parsed.data.nights }] : [];
+        })
+      : []
+  );
 /** `alt: null` is incident 2's own crash, confirmed from the real GET /public/site response. */
 const crmGalleryImageSchema = z.object({ url: z.string(), alt: nullableText() });
 const crmPricingOptionSchema = z.object({ label: z.string(), note: nullableText(), price: crmMoneySchema });
@@ -148,6 +179,7 @@ export const crmTourDetailSchema = crmTourCardSchema
     gallery: nullableArray(crmGalleryImageSchema),
     brochureUrl: z.string().nullable(),
     places: nullableArray(crmPlaceRefSchema),
+    route: crmTourRouteSchema,
     pricingOptions: nullableArray(crmPricingOptionSchema),
     departures: nullableArray(crmTourDepartureSchema),
     seoTitle: z.string().nullable().optional(),

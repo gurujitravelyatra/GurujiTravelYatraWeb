@@ -34,6 +34,7 @@ const TOUR: CrmTourDetail = {
   gallery: [],
   brochureUrl: null,
   places: [],
+  route: [],
   pricingOptions: [],
   departures: [],
   seoTitle: '',

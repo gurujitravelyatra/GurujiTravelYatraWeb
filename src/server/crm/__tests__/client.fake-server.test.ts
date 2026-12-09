@@ -101,6 +101,7 @@ describe('CRM client against a real fake server — reads', () => {
       gallery: [{ url: 'https://res.cloudinary.com/demo/image/upload/v1/g1.jpg', alt: 'Valley view' }],
       brochureUrl: 'https://res.cloudinary.com/demo/raw/upload/v1/brochure.pdf',
       places: [{ name: 'Spiti Valley', slug: 'spiti-valley' }],
+      route: [],
       pricingOptions: [],
       departures: [],
       seoTitle: 'Spiti Valley Circuit',

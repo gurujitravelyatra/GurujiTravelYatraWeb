@@ -86,6 +86,28 @@ export interface CrmItineraryDay {
   day: number;
   title: string;
   detail: string;
+  /**
+   * Round 8 (2026-12-10): optional per-day leg and meals for the day card's
+   * chips. NOT in the CRM yet (live days carry only day/title/detail); the
+   * schema fills `''` when missing (optional here so older callers still type). The names are this website's proposal: confirm them with
+   * the CRM before it ships them.
+   */
+  from?: string;
+  to?: string;
+  /** How the leg is travelled, e.g. "Train". */
+  mode?: string;
+  /** e.g. "Breakfast & Dinner"; "No" / "No meals" for none. */
+  meals?: string;
+}
+
+/**
+ * Round 8 (2026-12-10): one stop of the CRM's "Website route" (`route` on
+ * `GET /public/tours/:slug`), in the CRM's order. `place` is free text;
+ * `nights` is `null` for a pass-through stop.
+ */
+export interface CrmTourRouteStop {
+  place: string;
+  nights: number | null;
 }
 
 /**
@@ -132,6 +154,8 @@ export interface CrmTourDetail extends CrmTourCard {
   gallery: CrmGalleryImage[];
   brochureUrl: string | null;
   places: CrmPlaceRef[];
+  /** Round 8: the ordered "Website route". `[]` when missing (CRM not deployed yet) or not configured. */
+  route: CrmTourRouteStop[];
   pricingOptions: CrmPricingOption[];
   departures: CrmTourDeparture[];
   seoTitle: string;

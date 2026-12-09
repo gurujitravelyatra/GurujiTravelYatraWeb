@@ -48,6 +48,56 @@ describe('ItineraryAccordion', () => {
   });
 });
 
+describe('ItineraryAccordion day cards (Round 8)', () => {
+  const CHIP_DAYS = [
+    { day: 1, title: 'GANDHINAGAR TO CHANDIGARH', detail: 'We depart by train.\nMeals : No', from: 'Gandhinagar', to: 'Chandigarh', mode: 'Train' },
+    { day: 2, title: 'Shimla sightseeing', detail: 'Visit the Ridge.', meals: 'Lunch & Dinner' },
+    { day: 3, title: 'Rest day', detail: 'Free day.' },
+  ];
+
+  it('route and meals chips: field, "Meals :" fallback (removed from the text), none', () => {
+    render(<ItineraryAccordion days={CHIP_DAYS} headingId="h" />);
+    expect(screen.getByText('Tap a day to expand. Meals and route for every leg, exactly as planned.')).toBeInTheDocument();
+    const cards = screen.getAllByTestId('day-card');
+
+    expect(within(cards[0]).getByTestId('day-route')).toHaveTextContent('Gandhinagar → Chandigarh · Train');
+    const noMeals = within(cards[0]).getByTestId('day-meals');
+    expect(noMeals).toHaveTextContent('Meals : No meals');
+    expect(noMeals).toHaveAttribute('data-source', 'fallback');
+    expect(noMeals).toHaveClass('bg-gray-50', 'text-gray-500');
+    expect(within(cards[0]).getByText('We depart by train.')).toBeInTheDocument();
+    expect(within(cards[0]).queryByText(/Meals : No$/)).not.toBeInTheDocument();
+
+    const meals = within(cards[1]).getByTestId('day-meals');
+    expect(meals).toHaveTextContent('Meals : Lunch & Dinner');
+    expect(meals).toHaveAttribute('data-source', 'field');
+    expect(meals).toHaveClass('bg-emerald-50', 'text-emerald-700', 'border-emerald-100');
+    expect(within(cards[1]).queryByTestId('day-route')).not.toBeInTheDocument();
+
+    expect(within(cards[2]).queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('open and closed card styles; the title is the CRM text as written, on one line', () => {
+    render(<ItineraryAccordion days={CHIP_DAYS} headingId="h" />);
+    const cards = screen.getAllByTestId('day-card');
+    expect(cards[0]).toHaveClass('border-redux-crimson/30', 'shadow-tour-day-open');
+    expect(cards[1]).toHaveClass('border-gray-200', 'hover:border-gray-300');
+    expect(within(cards[0]).getByText('01')).toHaveClass('bg-redux-crimson', 'text-white');
+    expect(within(cards[1]).getByText('02')).toHaveClass('bg-redux-crimson-tint');
+    expect(within(cards[0]).getByText('GANDHINAGAR TO CHANDIGARH')).toHaveClass('truncate');
+  });
+
+  it('the sub line promises meals and route only when the days carry both', () => {
+    const { unmount } = render(<ItineraryAccordion days={DAYS} headingId="h" />);
+    expect(screen.getByText('Tap a day to expand.')).toBeInTheDocument();
+    unmount();
+    // Meals chips (from "Meals :" lines) but no route on any day: no promise of a route.
+    render(<ItineraryAccordion days={[{ day: 1, title: 'A', detail: 'x\nMeals : Dinner.' }]} headingId="h" />);
+    expect(screen.getByText('Tap a day to expand.')).toBeInTheDocument();
+    expect(screen.getByTestId('day-meals')).toHaveTextContent('Meals : Dinner');
+  });
+});
+
 describe('content sections', () => {
   it('Inclusions & Exclusions: two cards with check and cross items, and the fare in the sub line', () => {
     render(<InclusionsSection inclusions={['Stay', 'Guide']} exclusions={['Flights']} priceLabel="₹17,499" headingId="i" />);

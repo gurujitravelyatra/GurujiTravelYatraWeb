@@ -1,4 +1,4 @@
-import type { CrmPricingOption, CrmTourDetail } from '@/server/crm/types';
+import type { CrmItineraryDay, CrmPricingOption, CrmTourDetail, CrmTourRouteStop } from '@/server/crm/types';
 import { isSafeMediaUrl } from '@/lib/cloudinary-url';
 
 /**
@@ -28,14 +28,75 @@ export function splitTourName(name: string): { lead: string; accent: string } {
   return { lead: words.slice(0, -1).join(' '), accent: words[words.length - 1] };
 }
 
-/** Route stops: the departure city, then the tour's places, in the CRM's order. Fewer than two stops is no route. */
-export function tourRoute(tour: Pick<CrmTourDetail, 'departureCity' | 'places'>): string[] {
-  const stops: string[] = [];
-  for (const name of [tour.departureCity, ...tour.places.map((place) => place.name)]) {
-    const clean = name?.trim();
-    if (clean && stops[stops.length - 1]?.toLowerCase() !== clean.toLowerCase()) stops.push(clean);
-  }
+/**
+ * Round 8: the route strip's stops come ONLY from the CRM's `route` field,
+ * in its order (never from places, the departure city or itinerary text).
+ * Fewer than two stops is no route: `[]`, and the strip hides.
+ */
+export function routeStops(route: readonly CrmTourRouteStop[]): CrmTourRouteStop[] {
+  const stops = route.map((stop) => ({ place: stop.place.trim(), nights: stop.nights })).filter((stop) => stop.place);
   return stops.length >= 2 ? stops : [];
+}
+
+/** "Shimla 2N · Kasol 1N · Manali 2N": the route stops that have nights, in order; `''` when none do. */
+export function routeNightsLine(route: readonly CrmTourRouteStop[]): string {
+  return route
+    .filter((stop) => stop.place.trim() && stop.nights !== null && stop.nights > 0)
+    .map((stop) => `${stop.place.trim()} ${stop.nights}N`)
+    .join(' · ');
+}
+
+/** "10 Days / 9 Nights" (the price card's form of the CRM duration). */
+export function durationWithSlash(days: number, nights: number): string {
+  return `${days} ${days === 1 ? 'Day' : 'Days'} / ${nights} ${nights === 1 ? 'Night' : 'Nights'}`;
+}
+
+export interface DayMeals {
+  /** "Breakfast & Dinner", or "No meals". */
+  text: string;
+  hasMeals: boolean;
+  /** `field`: the day's own `meals`; `fallback`: a "Meals :" line found in its text. */
+  source: 'field' | 'fallback';
+}
+
+export interface DayCardContent {
+  /** The day's text, without the "Meals :" line when that line became the meals chip. */
+  detail: string;
+  /** "Gandhinagar → Chandigarh · Train", or `null` without both `from` and `to`. */
+  leg: string | null;
+  meals: DayMeals | null;
+}
+
+const NO_MEALS = /^(no|none|nil|n\/a|no meals?)$/i;
+const MEALS_LINE = /^\s*meals?\s*:\s*(.*)$/i;
+
+function mealsFrom(value: string, source: DayMeals['source']): DayMeals | null {
+  const text = value.trim().replace(/[.\s]+$/, '');
+  if (!text) return null;
+  const hasMeals = !NO_MEALS.test(text);
+  return { text: hasMeals ? text : 'No meals', hasMeals, source };
+}
+
+/**
+ * Round 8: what a day card shows. Meals come from the day's `meals` field;
+ * without one, a line of its text starting "Meals :" (e.g. "Meals :
+ * Breakfast & Dinner.") becomes the chip and leaves the paragraph.
+ */
+export function dayCardContent(day: CrmItineraryDay): DayCardContent {
+  const from = day.from?.trim() ?? '';
+  const to = day.to?.trim() ?? '';
+  const mode = day.mode?.trim() ?? '';
+  const leg = from && to ? `${from} → ${to}${mode ? ` · ${mode}` : ''}` : null;
+
+  const fieldMeals = mealsFrom(day.meals ?? '', 'field');
+  if (fieldMeals) return { detail: day.detail, leg, meals: fieldMeals };
+
+  const lines = day.detail.split('\n');
+  const index = lines.findIndex((line) => MEALS_LINE.test(line));
+  const fallback = index >= 0 ? mealsFrom(lines[index].replace(MEALS_LINE, '$1'), 'fallback') : null;
+  if (!fallback) return { detail: day.detail, leg, meals: null };
+  const detail = [...lines.slice(0, index), ...lines.slice(index + 1)].join('\n').trim();
+  return { detail, leg, meals: fallback };
 }
 
 export interface FareTier {

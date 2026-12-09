@@ -1,37 +1,42 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
-import { tourRoute } from '@/lib/tour-detail';
+import { routeStops } from '@/lib/tour-detail';
 
 import { RouteStrip } from '../RouteStrip';
 import { SCROLLSPY_LINE_PX, TourSectionNav } from '../TourSectionNav';
 
-/** Round 7, Part C — the route row and the sticky mini navbar. */
+/** Round 8 — the route row (from the CRM `route` field only) and the sticky mini navbar (Round 7, Part C). */
 
-describe('tourRoute', () => {
-  it('is the departure city, then the places, in CRM order, without repeating a stop next to itself', () => {
-    expect(tourRoute({ departureCity: null, places: [{ name: 'Kasol', slug: 'k' }, { name: 'Shimla', slug: 's' }, { name: 'shimla', slug: 's2' }] })).toEqual(['Kasol', 'Shimla']);
-    expect(tourRoute({ departureCity: 'Ahmedabad' as never, places: [{ name: 'Jammu', slug: 'j' }] })).toEqual(['Ahmedabad', 'Jammu']);
+const stop = (place: string, nights: number | null = null) => ({ place, nights });
+
+describe('routeStops', () => {
+  it('is the CRM route as sent, in its order, trimmed, without empty stops', () => {
+    expect(routeStops([stop(' Ahmedabad '), stop(''), stop('Srinagar', 3), stop('Pahalgam', 2)])).toEqual([stop('Ahmedabad'), stop('Srinagar', 3), stop('Pahalgam', 2)]);
   });
 
-  it('is empty with fewer than two stops', () => {
-    expect(tourRoute({ departureCity: null, places: [{ name: 'Kasol', slug: 'k' }] })).toEqual([]);
-    expect(tourRoute({ departureCity: null, places: [] })).toEqual([]);
+  it('is empty with fewer than two stops (the strip hides)', () => {
+    expect(routeStops([stop('Kasol', 1)])).toEqual([]);
+    expect(routeStops([stop('Kasol'), stop('  ')])).toEqual([]);
+    expect(routeStops([])).toEqual([]);
   });
 });
 
 describe('RouteStrip', () => {
-  it('lists the stops with the first and last in red tint', () => {
-    render(<RouteStrip stops={['Ahmedabad', 'Jammu', 'Srinagar']} />);
+  it('lists the stops with the first and last in red tint, chevrons between', () => {
+    const { container } = render(<RouteStrip stops={[stop('Ahmedabad'), stop('Jammu', 1), stop('Srinagar', 3)]} />);
+    expect(screen.getByTestId('tour-route')).toHaveClass('mt-8', 'flex', 'items-center', 'gap-3', 'border-t', 'border-gray-100', 'pt-6');
     const stops = within(screen.getByRole('list', { name: 'Route' })).getAllByRole('listitem');
-    expect(stops.map((stop) => stop.textContent)).toEqual(['Ahmedabad', 'Jammu', 'Srinagar']);
+    expect(stops.map((item) => item.textContent)).toEqual(['Ahmedabad', 'Jammu', 'Srinagar']);
     expect(within(stops[0]).getByText('Ahmedabad')).toHaveClass('bg-redux-crimson-tint', 'text-redux-crimson-dark');
-    expect(within(stops[1]).getByText('Jammu')).not.toHaveClass('bg-redux-crimson-tint', 'text-redux-crimson-dark');
+    expect(within(stops[1]).getByText('Jammu')).not.toHaveClass('bg-redux-crimson-tint');
     expect(within(stops[2]).getByText('Srinagar')).toHaveClass('bg-redux-crimson-tint', 'text-redux-crimson-dark');
+    expect(container.querySelectorAll('svg')).toHaveLength(2);
+    expect(screen.getByRole('list', { name: 'Route' })).toHaveClass('overflow-x-auto', 'no-scrollbar');
   });
 
-  it('renders nothing without a route', () => {
-    const { container } = render(<RouteStrip stops={[]} />);
-    expect(container).toBeEmptyDOMElement();
+  it('renders nothing with fewer than two stops', () => {
+    expect(render(<RouteStrip stops={[]} />).container).toBeEmptyDOMElement();
+    expect(render(<RouteStrip stops={[stop('Kasol')]} />).container).toBeEmptyDOMElement();
   });
 });
 

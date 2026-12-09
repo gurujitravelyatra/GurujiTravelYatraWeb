@@ -2,22 +2,31 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
-import { getTourBySlug } from '@/server/crm/client';
+import { getSite, getTourBySlug } from '@/server/crm/client';
+import { resolveSiteContact } from '@/lib/site-contact';
+import { withSampleRoute } from '@/server/tours/sample-tour-route';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { PhotoPlaceholder } from '@/components/ui/photo-placeholder';
-import { fareTiers, tourPhotos, tourRoute } from '@/lib/tour-detail';
+import { durationWithSlash, fareTiers, routeNightsLine, routeStops, tourPhotos } from '@/lib/tour-detail';
 import { TourGallery } from '@/components/tour-detail/TourGallery';
 import { formatCrmPrice } from '@/lib/rupees';
 import { TourHeader } from '@/components/tour-detail/TourHeader';
 import { RouteStrip } from '@/components/tour-detail/RouteStrip';
 import { TourSectionNav, type TourSection } from '@/components/tour-detail/TourSectionNav';
-import { ItineraryAccordion } from '@/components/tour-detail/ItineraryAccordion';
+import { ItineraryAccordion, TOUR_REVEAL } from '@/components/tour-detail/ItineraryAccordion';
+import { TourPriceCard } from '@/components/tour-detail/TourPriceCard';
 import { DeparturesSection, InclusionsSection, OverviewSection, PolicySection } from '@/components/tour-detail/TourContentSections';
 import { Reveal } from '@/components/home/Reveal';
 import { FaresSection } from '@/components/tour-detail/FaresSection';
 
 /** Scroll margin for a section the mini navbar links to: clears the floating navbar and the mini navbar. */
 const SECTION_SCROLL = 'scroll-mt-[150px] sm:scroll-mt-[156px]';
+
+/**
+ * Round 8: the price card's sticky top (lg and up) clears the floating navbar
+ * (top 16px + 64px) and the sticky mini navbar (top 88px, about 51px tall).
+ */
+const PRICE_CARD_TOP = 'lg:top-[160px]';
 
 interface PackageDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -73,9 +82,11 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
   if (result.status === 'not-found') notFound();
   if (result.status === 'redirect') redirect(`/tour-packages/${result.redirectTo}`);
 
-  const tour = result.tour;
+  // Round 8: USE_FIXTURES=1 (dev only) adds a sample route to one tour until the CRM sends `route`.
+  const tour = withSampleRoute(result.tour);
+  const contact = resolveSiteContact((await getSite()).settings);
   const photos = tourPhotos(tour);
-  const route = tourRoute(tour);
+  const route = routeStops(tour.route);
   const tiers = fareTiers(tour.pricingOptions);
   const hasOverview = Boolean(tour.description.trim()) || tour.highlights.length > 0;
   const hasInclusions = tour.inclusions.length > 0 || tour.exclusions.length > 0;
@@ -131,10 +142,12 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
             <TourHeader tour={tour} />
           </div>
 
-          {/* Round 7, Part C: route row (only when the CRM has two or more stops). */}
-          <div className="mt-8">
-            <RouteStrip stops={route} />
-          </div>
+          {/* Round 8: route row from the CRM `route` field only (hidden with fewer than two stops). */}
+          {route.length > 0 && (
+            <Reveal {...TOUR_REVEAL}>
+              <RouteStrip stops={route} />
+            </Reveal>
+          )}
         </div>
 
         <TourSectionNav sections={sections} />
@@ -150,9 +163,32 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
 
           {tour.itinerary.length > 0 && (
             <section id="itinerary" aria-labelledby="itinerary-heading" className={SECTION_SCROLL}>
-              <Reveal>
-                <ItineraryAccordion days={tour.itinerary} headingId="itinerary-heading" />
-              </Reveal>
+              {/*
+                Round 8: two columns on lg and up, the days on the left and the price card on the
+                right. The card is sticky inside this grid only, so it stops at the end of the last
+                day card and never reaches the sections below. Below lg there is no card (the fares
+                section and the phone action bar cover it).
+              */}
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+                <div className="min-w-0">
+                  <ItineraryAccordion days={tour.itinerary} headingId="itinerary-heading" />
+                </div>
+                <aside aria-label="Trip summary" className={`hidden min-w-0 lg:sticky lg:block ${PRICE_CARD_TOP}`} data-testid="tour-price-aside">
+                  <Reveal {...TOUR_REVEAL}>
+                    <TourPriceCard
+                      tourName={tour.name}
+                      slug={tour.slug}
+                      category={tour.category}
+                      priceLabel={formatCrmPrice(tour.price) ?? null}
+                      duration={durationWithSlash(tour.durationDays, tour.durationNights)}
+                      nightsLine={routeNightsLine(tour.route)}
+                      whatsappHref={`${contact.whatsappUrl}?text=${encodeURIComponent(`Hello, I want details about the ${tour.name} tour.`)}`}
+                      phoneTel={contact.phoneTel}
+                      phoneDisplay={contact.phoneDisplay}
+                    />
+                  </Reveal>
+                </aside>
+              </div>
             </section>
           )}
 

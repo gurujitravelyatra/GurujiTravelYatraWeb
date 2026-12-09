@@ -80,6 +80,7 @@ const tourDetail: CrmTourDetail = {
   gallery: [{ url: 'https://res.cloudinary.com/demo/image/upload/v1/g1.jpg', alt: 'Valley view at dawn' }],
   brochureUrl: 'https://res.cloudinary.com/demo/raw/upload/v1/brochure.pdf',
   places: [{ name: 'Spiti Valley', slug: 'spiti-valley' }],
+  route: [],
   pricingOptions: [],
   departures: [],
   seoTitle: 'Spiti Valley Circuit — Guruji Travel Yatra',
