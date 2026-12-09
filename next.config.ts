@@ -46,6 +46,15 @@ const nextConfig: NextConfig = {
   output: "standalone",
 
   /**
+   * Dev only (`next dev`; ignored by `next build`). Next blocks its dev
+   * resources (HMR socket, dev chunks) for any origin but `localhost` by
+   * default, so opening the dev server as http://127.0.0.1:<port> left the
+   * page un-hydrated: the navbar and every Reveal section stayed at their
+   * hidden starting state. Both loopback names are this machine.
+   */
+  allowedDevOrigins: ["127.0.0.1"],
+
+  /**
    * Build-worker concurrency fix (2026-10-27) — the Railway build died
    * silently ("Build Failed ... exit code: 1", no error text) at
    * "Generating static pages (10/14)" after the two previous CRM-build
