@@ -6,6 +6,10 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Poin
 const EDGE_TOLERANCE_PX = 2;
 /** Mouse movement below this is a click, not a drag. */
 const DRAG_THRESHOLD_PX = 6;
+/** Round 9, Part 1: one arrow click glides one full view in this long (the browser's own smooth scroll takes ~550ms for a 1300px view). */
+export const ARROW_GLIDE_MS = 300;
+
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 
 export interface RailEdges {
   /** The row measurably overflows (never decided from an item count — how many fit depends on the viewport). */
@@ -33,6 +37,8 @@ export function useHorizontalRail<T extends HTMLElement>(deps: readonly unknown[
   const dragRef = useRef<{ startX: number; startLeft: number; moved: boolean } | null>(null);
   const suppressClickRef = useRef(false);
   const settleTimerRef = useRef<number | null>(null);
+  const frameRef = useRef<number | null>(null);
+  const glideRef = useRef<number | null>(null);
   const [edges, setEdges] = useState<RailEdges>({ overflow: false, atStart: true, atEnd: true });
   const [dragging, setDragging] = useState(false);
 
@@ -50,15 +56,28 @@ export function useHorizontalRail<T extends HTMLElement>(deps: readonly unknown[
     );
   }, []);
 
+  // Round 9, Part 1: scroll and resize measure at most once per animation frame, so a fast swipe does no per-event work.
+  const scheduleMeasure = useCallback(() => {
+    if (frameRef.current !== null) return;
+    frameRef.current = window.requestAnimationFrame(() => {
+      frameRef.current = null;
+      measure();
+    });
+  }, [measure]);
+
   useEffect(() => {
     measure();
-    window.addEventListener('resize', measure);
+    window.addEventListener('resize', scheduleMeasure);
     return () => {
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', scheduleMeasure);
       if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
+      if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
+      if (glideRef.current !== null) window.cancelAnimationFrame(glideRef.current);
+      frameRef.current = null;
+      glideRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-measure whenever the caller's content changes
-  }, [measure, ...deps]);
+  }, [measure, scheduleMeasure, ...deps]);
 
   /** Width of one full view (the visible items + one gap) and of one item + gap. */
   const metrics = () => {
@@ -77,10 +96,41 @@ export function useHorizontalRail<T extends HTMLElement>(deps: readonly unknown[
   };
 
   const scrollByAmount = (amount: number) => {
-    rowRef.current?.scrollBy({ left: amount, behavior: 'smooth' });
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    rowRef.current?.scrollBy({ left: amount, behavior: reduce ? 'auto' : 'smooth' });
   };
 
-  const scrollByView = (direction: -1 | 1) => scrollByAmount(direction * metrics().view);
+  /**
+   * Arrows: glide exactly one view in `ARROW_GLIDE_MS`. Snapping is paused for
+   * the glide (each programmatic step would otherwise re-snap) and handed back
+   * at the end; the target is an item edge anyway. Reduced motion jumps.
+   */
+  const scrollByView = (direction: -1 | 1) => {
+    const row = rowRef.current;
+    if (!row) return;
+    const max = row.scrollWidth - row.clientWidth;
+    const from = row.scrollLeft;
+    const to = Math.max(0, Math.min(max, from + direction * metrics().view));
+    if (glideRef.current !== null) window.cancelAnimationFrame(glideRef.current);
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || to === from) {
+      row.scrollLeft = to;
+      return;
+    }
+    row.style.scrollSnapType = 'none';
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / ARROW_GLIDE_MS);
+      row.scrollLeft = from + (to - from) * easeOutCubic(t);
+      if (t < 1) {
+        glideRef.current = window.requestAnimationFrame(step);
+      } else {
+        glideRef.current = null;
+        row.style.scrollSnapType = '';
+      }
+    };
+    glideRef.current = window.requestAnimationFrame(step);
+  };
 
   const onKeyDown = (event: KeyboardEvent<T>) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -141,7 +191,7 @@ export function useHorizontalRail<T extends HTMLElement>(deps: readonly unknown[
     ref: rowRef,
     tabIndex: 0,
     'data-dragging': dragging || undefined,
-    onScroll: measure,
+    onScroll: scheduleMeasure,
     onKeyDown,
     onPointerDown,
     onPointerMove,

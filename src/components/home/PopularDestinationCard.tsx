@@ -15,7 +15,13 @@ export interface PopularDestinationCardProps {
    * date (`YYYY-MM-DD` from `GET /public/departures`) shows in the meta row.
    */
   departureDate?: string;
+  /** Round 9, Part 1: the first two cards of a row load their photo straight away instead of lazily. */
+  priority?: boolean;
 }
+
+/** Round 9: the card is at most ~320px wide (280px in the phone row), so a 1200px photo was mostly wasted bytes. */
+const CARD_IMAGE_SIZES = "(min-width: 1280px) 320px, (min-width: 768px) 45vw, 280px";
+const CARD_IMAGE_WIDTHS = [400, 640, 960] as const;
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
@@ -44,7 +50,7 @@ export function formatDepartureDate(date: string): string {
  * group-size/group-friendly flag anywhere in the contract), so it is
  * omitted entirely rather than invented or always-shown.
  */
-export function PopularDestinationCard({ tour, departureDate }: PopularDestinationCardProps) {
+export function PopularDestinationCard({ tour, departureDate, priority = false }: PopularDestinationCardProps) {
   const priceLabel = formatCrmPrice(tour.price);
   const durationLabel = formatTourDuration(tour.durationDays, tour.durationNights);
 
@@ -70,6 +76,9 @@ export function PopularDestinationCard({ tour, departureDate }: PopularDestinati
           // `tour.primaryPlace.name` read. Falls back to just the tour
           // name rather than inventing a place.
           alt={tour.primaryPlace ? `${tour.name} — ${tour.primaryPlace.name}` : tour.name}
+          priority={priority}
+          sizes={CARD_IMAGE_SIZES}
+          widths={CARD_IMAGE_WIDTHS}
           className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.06]"
         />
         <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold text-redux-crimson shadow backdrop-blur">

@@ -1,4 +1,5 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { ARROW_GLIDE_MS } from '../useHorizontalRail';
 
 import { PopularDestinationsSection } from '../PopularDestinationsSection';
 import { DestinationsRail } from '../InternationalDestinationsRail';
@@ -76,7 +77,7 @@ describe('Popular Destinations renders one horizontal scroll row regardless of c
     expect(row).toHaveAttribute('tabindex', '0');
     expect(row.className).toMatch(/overflow-x-auto/);
     expect(row.className).toMatch(/snap-x/);
-    expect(row.className).toMatch(/snap-mandatory/);
+    expect(row.className).toMatch(/snap-proximity/);
     expect(row.className).toMatch(/no-scrollbar/);
     expect(row.className).not.toMatch(/grid-cols/);
   });
@@ -143,20 +144,21 @@ describe('Tour row arrows exist only when there is somewhere to scroll', () => {
     });
   });
 
-  it('moves by one full view per click', async () => {
-    const scrollBy = jest.fn();
-    const original = HTMLElement.prototype.scrollBy;
-    HTMLElement.prototype.scrollBy = scrollBy as unknown as typeof HTMLElement.prototype.scrollBy;
-    try {
-      withRowOverflow(1400, 500, () => {
-        render(<PopularDestinationsSection tours={fiveTours} />);
-        screen.getByRole('button', { name: 'Next Explore India tours' }).click();
-      });
-      // jsdom has no layout: padding and gap read as 0, so one view is the row's clientWidth.
-      expect(scrollBy).toHaveBeenCalledWith({ left: 500, behavior: 'smooth' });
-    } finally {
-      HTMLElement.prototype.scrollBy = original;
-    }
+  it('moves by one full view per click, gliding in 300ms (Round 9)', async () => {
+    let row: HTMLElement | null = null;
+    withRowOverflow(1400, 500, () => {
+      render(<PopularDestinationsSection tours={fiveTours} />);
+      row = screen.getByRole('list', { name: 'Explore India tours' });
+      screen.getByRole('button', { name: 'Next Explore India tours' }).click();
+    });
+    // Snapping is paused during the glide and handed back after.
+    expect(row!.style.scrollSnapType).toBe('none');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, ARROW_GLIDE_MS + 100));
+    });
+    // jsdom has no layout: padding and gap read as 0, so one view is the row's clientWidth.
+    expect(row!.scrollLeft).toBe(500);
+    expect(row!.style.scrollSnapType).toBe('');
   });
 });
 

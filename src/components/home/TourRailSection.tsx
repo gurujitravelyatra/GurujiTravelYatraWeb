@@ -7,6 +7,7 @@ import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-reac
 import type { CrmTourCard } from '@/server/crm/types';
 import { PopularDestinationCard } from './PopularDestinationCard';
 import { Reveal } from './Reveal';
+import { RowFade } from './RowFade';
 import { RAIL_ARROW_CLASS, useHorizontalRail } from './useHorizontalRail';
 
 export interface TourRailSectionProps {
@@ -114,23 +115,22 @@ export function TourRailSection({
           </Reveal>
         </div>
 
-        <div className="mt-10">
+        {/* Round 9, Part 1: the row fades in once as a whole; the cards inside never animate, so a swipe shows them already in place. */}
+        <RowFade className="mt-10">
           {/* A scrollable row has to be reachable by keyboard, so the list itself takes focus for the arrow keys. */}
           <ul
             {...rowProps}
             role="list"
             aria-label={railLabel}
             data-testid={railTestId}
-            className="no-scrollbar -mx-4 -mb-14 -mt-4 flex snap-x snap-mandatory list-none gap-4 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-14 pt-4 outline-none [-webkit-overflow-scrolling:touch] focus-visible:ring-2 focus-visible:ring-redux-crimson/40 data-[dragging]:cursor-grabbing data-[dragging]:select-none data-[dragging]:snap-none sm:-mx-6 sm:scroll-px-6 sm:px-6 md:-mx-5 md:-mb-20 md:scroll-px-5 md:gap-5 md:px-5 md:pb-20"
+            className="no-scrollbar -mx-4 -mb-14 -mt-4 flex snap-x snap-proximity list-none gap-4 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-14 pt-4 outline-none [-webkit-overflow-scrolling:touch] focus-visible:ring-2 focus-visible:ring-redux-crimson/40 data-[dragging]:cursor-grabbing data-[dragging]:select-none data-[dragging]:snap-none sm:-mx-6 sm:scroll-px-6 sm:px-6 md:-mx-5 md:-mb-20 md:scroll-px-5 md:gap-5 md:px-5 md:pb-20"
           >
             {tours.map((tour, index) => (
               <li
                 key={tour.slug}
                 className="w-[clamp(230px,66vw,280px)] flex-none snap-start md:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] xl:w-[calc((100%-3.75rem)/4)]"
               >
-                <Reveal delay={index < 4 ? Math.min(index * 0.12, 0.4) : 0} className="h-full">
-                  <PopularDestinationCard tour={tour} />
-                </Reveal>
+                <PopularDestinationCard tour={tour} priority={index < 2} />
               </li>
             ))}
             {hasMore && viewAllHref && (
@@ -150,7 +150,7 @@ export function TourRailSection({
               </li>
             )}
           </ul>
-        </div>
+        </RowFade>
       </div>
     </section>
   );

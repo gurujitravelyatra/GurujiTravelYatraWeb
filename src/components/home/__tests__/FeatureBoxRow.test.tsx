@@ -12,7 +12,7 @@ describe('FeatureBoxRow (round 4, parts 4 and 10c)', () => {
   it('is a labelled list: a snapping scroll row below 768px, the given grid from 768px up', () => {
     render(<FeatureBoxRow items={ITEMS} label="Why travel with GTY" desktopGridClassName="md:grid-cols-2 lg:grid-cols-5" />);
     const row = screen.getByRole('list', { name: 'Why travel with GTY' });
-    expect(row).toHaveClass('flex', 'overflow-x-auto', 'snap-x', 'snap-mandatory', 'no-scrollbar', 'scroll-px-4', '-mx-4', 'px-4');
+    expect(row).toHaveClass('flex', 'overflow-x-auto', 'snap-x', 'snap-proximity', 'no-scrollbar', 'scroll-px-4', '-mx-4', 'px-4');
     expect(row).toHaveClass('md:grid', 'md:overflow-visible', 'md:grid-cols-2', 'lg:grid-cols-5');
     expect(screen.getAllByTestId('feature-box')).toHaveLength(3);
     expect(screen.getByText('Pure Veg Meals')).toBeVisible();

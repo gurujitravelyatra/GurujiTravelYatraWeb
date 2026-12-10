@@ -33,6 +33,12 @@ export interface PhotoPlaceholderProps {
   alt: string;
   className?: string;
   children?: React.ReactNode;
+  /** Round 9: load now (the first cards of a row) instead of lazily. */
+  priority?: boolean;
+  /** Round 9: the `sizes` attribute for the responsive widths below, e.g. "(min-width: 768px) 320px, 70vw". */
+  sizes?: string;
+  /** Round 9: Cloudinary widths to offer in `srcSet` (only used with `sizes`). */
+  widths?: readonly number[];
 }
 
 /**
@@ -76,7 +82,7 @@ export function placeholderAriaLabel(alt: string): string {
  * tours have no upload, a draft is saved before the photos are found, and
  * destinations/departures/reviews still have no upload path at all.
  */
-export function PhotoPlaceholder({ photoKey, imageUrl, alt, className, children }: PhotoPlaceholderProps) {
+export function PhotoPlaceholder({ photoKey, imageUrl, alt, className, children, priority = false, sizes, widths }: PhotoPlaceholderProps) {
   /**
    * REFUSED AT THE RENDER SITE, not merely at the write site.
    *
@@ -125,8 +131,11 @@ export function PhotoPlaceholder({ photoKey, imageUrl, alt, className, children 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={cloudinaryDisplayUrl(safeImageUrl, 1200)}
+          srcSet={sizes && widths ? responsiveSrcSet(safeImageUrl, widths) : undefined}
+          sizes={sizes && widths ? sizes : undefined}
           alt={alt}
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
           onError={() => setLoadFailed(true)}
@@ -148,4 +157,10 @@ export function PhotoPlaceholder({ photoKey, imageUrl, alt, className, children 
       {children}
     </div>
   );
+}
+
+/** `url w_400 400w, url w_640 640w, ...` — undefined for a URL Cloudinary cannot resize (every entry would be the same file). */
+function responsiveSrcSet(url: string, widths: readonly number[]): string | undefined {
+  if (cloudinaryDisplayUrl(url, widths[0] ?? 0) === url) return undefined;
+  return widths.map((width) => `${cloudinaryDisplayUrl(url, width)} ${width}w`).join(", ");
 }

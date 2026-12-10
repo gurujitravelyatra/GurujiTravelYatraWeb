@@ -112,7 +112,7 @@ describe('tour rails render a bounded number of times', () => {
     expectSettles(counts, afterMount, ['popular-destinations-grid']);
   });
 
-  it('a scroll that really moves the rail re-renders once (the arrows update), not once per event', () => {
+  it('a scroll that really moves the rail re-renders once (the arrows update), not once per event', async () => {
     const counts = renderCounted(
       <PackagesSections indiaTours={DOMESTIC} internationalTours={null} finder={null} activeFilters={[]} customizeHref="/customize-tours" />
     );
@@ -122,6 +122,11 @@ describe('tour rails render a bounded number of times', () => {
     act(() => {
       rail.scrollLeft = 300;
       for (let i = 0; i < 30; i += 1) fireEvent.scroll(rail);
+    });
+    // Round 9: scroll events are measured at most once per animation frame.
+    expect(counts.commits).toBe(afterMount);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
     });
     expect(counts.commits).toBe(afterMount + 1);
   });

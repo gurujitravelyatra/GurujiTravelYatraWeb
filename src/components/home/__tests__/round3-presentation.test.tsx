@@ -99,24 +99,20 @@ describe('Part 6 — the postcards', () => {
       'Postcard 05',
       'Postcard 06',
     ]);
-    expect(row).toHaveClass('max-md:flex', 'max-md:overflow-x-auto', 'max-md:snap-x', 'max-md:snap-mandatory', 'no-scrollbar');
+    expect(row).toHaveClass('max-md:flex', 'max-md:overflow-x-auto', 'max-md:snap-x', 'max-md:snap-proximity', 'no-scrollbar');
     // Desktop grids are what they were.
     expect(row).toHaveClass('md:grid', 'md:grid-cols-3', 'lg:grid-cols-6');
     for (const item of items) expect(item).toHaveClass('max-md:snap-start', 'max-md:flex-none');
   });
 
-  it('gives every postcard its own tilt and float timing', () => {
+  it('gives every postcard its own resting tilt and no float animation (Round 9: still while swiping)', () => {
     render(<InstagramStrip instagramUrl="https://www.instagram.com/gurujitravelyatra/" />);
 
     const cards = Array.from(screen.getByTestId('postcard-row').querySelectorAll<HTMLElement>('.postcard-float'));
     expect(cards).toHaveLength(6);
-    const delays = cards.map((card) => card.style.getPropertyValue('--postcard-delay'));
-    expect(new Set(delays).size).toBe(6);
     for (const card of cards) {
       expect(card.style.getPropertyValue('--postcard-tilt')).toMatch(/deg$/);
-      const seconds = parseFloat(card.style.getPropertyValue('--postcard-duration'));
-      expect(seconds).toBeGreaterThanOrEqual(4);
-      expect(seconds).toBeLessThanOrEqual(6);
+      expect(card.style.getPropertyValue('--postcard-duration')).toBe('');
     }
   });
 });
