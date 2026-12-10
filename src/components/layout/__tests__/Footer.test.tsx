@@ -36,7 +36,7 @@ describe('Footer', () => {
     expect(screen.queryByText('Top Destinations')).not.toBeInTheDocument();
     expect(screen.queryByText('Support')).not.toBeInTheDocument();
 
-    const removedLabels = ['Travel Tips', 'Cancellation Policy', 'Terms & Conditions', 'Privacy Policy', 'Refund Policy', 'FAQs'];
+    const removedLabels = ['Travel Tips', 'Cancellation Policy', 'Refund Policy', 'FAQs'];
     for (const label of removedLabels) {
       expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument();
     }
@@ -44,6 +44,14 @@ describe('Footer', () => {
     for (const link of screen.getAllByRole('link')) {
       expect(link.getAttribute('href')).not.toBe('/legal/faqs');
     }
+  });
+
+  it('links Terms & Conditions and Privacy Policy next to the copyright (Round 9, Part 4)', () => {
+    render(<Footer contact={contact} />);
+    const legal = screen.getByRole('navigation', { name: 'Legal' });
+    expect(legal.parentElement).toHaveTextContent(/All Rights Reserved/);
+    expect(within(legal).getByRole('link', { name: 'Terms & Conditions' })).toHaveAttribute('href', '/terms-and-conditions');
+    expect(within(legal).getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy-policy');
   });
 
   it('renders the real phone/email as actionable tel: and mailto: links', () => {

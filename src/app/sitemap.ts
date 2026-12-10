@@ -17,7 +17,17 @@ import { getSitemap } from '@/server/crm/client';
 // production domain of this file's own invention.
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
-const STATIC_ROUTES = ['', '/tour-packages', '/group-tours', '/customize-tours', '/about-us', '/reviews'];
+const STATIC_ROUTES = [
+  '',
+  '/tour-packages',
+  '/group-tours',
+  '/customize-tours',
+  '/about-us',
+  '/reviews',
+  // Round 9, Part 4.
+  '/terms-and-conditions',
+  '/privacy-policy',
+];
 
 /**
  * Build-time static prerendering fix (2026-10-27) — removes this CRM-

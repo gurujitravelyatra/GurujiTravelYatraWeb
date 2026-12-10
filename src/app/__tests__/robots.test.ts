@@ -73,7 +73,8 @@ describe('robots.txt', () => {
       '/about-us',
       '/group-tours',
       '/customize-tours',
-      '/legal/privacy-policy',
+      '/privacy-policy',
+      '/terms-and-conditions',
     ]) {
       expect(covered(path)).toBe(false);
     }

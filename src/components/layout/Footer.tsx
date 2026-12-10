@@ -19,6 +19,11 @@ const QUICK_LINKS = [
   { label: 'About Us', href: '/about-us' },
 ] as const;
 
+const LEGAL_LINKS = [
+  { label: 'Terms & Conditions', href: '/terms-and-conditions' },
+  { label: 'Privacy Policy', href: '/privacy-policy' },
+] as const;
+
 /**
  * `.ftrwrap`/`.ftr` — export lines 742-829, tech spec §4.3. Server
  * component: pure presentation, no interaction.
@@ -277,7 +282,21 @@ function CopyrightBar() {
   return (
     <div className="relative border-t border-white/15">
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-4 pb-[70px] text-[13px] text-white/60 sm:px-6 md:py-6 md:pb-6 lg:px-10">
-        <span>© {year} Guruji Travel Yatra. All Rights Reserved.</span>
+        {/* Round 9, Part 4: the legal pages sit next to the copyright, on every page. */}
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span>© {year} Guruji Travel Yatra. All Rights Reserved.</span>
+          <nav aria-label="Legal" className="flex items-center gap-4">
+            {LEGAL_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="text-white/80 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </span>
         <span className="flex items-center gap-2">
           Designed with <Heart size={13} className="fill-red-300 text-red-300" /> for travellers
         </span>

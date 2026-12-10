@@ -524,3 +524,26 @@ html[data-hide-mobile-bar] [data-mobile-action-bar] {
     transition: none;
   }
 }
+
+/*
+ * Round 9, Part 4: printing a legal page prints only the document: no
+ * navbar, WhatsApp box, footer, phone action bar, breadcrumb or contents.
+ */
+@media print {
+  html:has([data-legal-page]) .site > :not(main) {
+    display: none !important;
+  }
+  html:has([data-legal-page]) main {
+    padding-top: 0 !important;
+  }
+  [data-legal-page] {
+    font-size: 11pt;
+  }
+  [data-legal-page] section {
+    break-inside: avoid-page;
+  }
+  [data-legal-page] a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 9pt;
+  }
+}
