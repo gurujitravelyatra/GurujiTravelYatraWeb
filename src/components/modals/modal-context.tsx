@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 
+import { hasSeenEnquiryPopup, markEnquiryPopupSeen } from '@/lib/auto-enquiry';
+
 import { EMPTY_TRIP_LABEL, tripRouteSummary, type LeadDetails, type LeadTripStop } from './lead-details';
 
 /**
@@ -99,6 +101,8 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
     if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
       lastFocusedElementRef.current = document.activeElement;
     }
+    // Round 9, Part 2: once any enquiry/brochure popup has opened this session, the automatic one on tour pages stays away.
+    if (!hasSeenEnquiryPopup()) markEnquiryPopupSeen('manual');
     setModal({ variant, context, details });
   }, []);
 

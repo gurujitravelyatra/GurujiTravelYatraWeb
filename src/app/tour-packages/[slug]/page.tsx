@@ -18,6 +18,7 @@ import { TourPriceCard } from '@/components/tour-detail/TourPriceCard';
 import { DeparturesSection, InclusionsSection, OverviewSection, PolicySection } from '@/components/tour-detail/TourContentSections';
 import { Reveal } from '@/components/home/Reveal';
 import { FaresSection } from '@/components/tour-detail/FaresSection';
+import { AutoEnquiryPrompt } from '@/components/tour-detail/AutoEnquiryPrompt';
 
 /** Scroll margin for a section the mini navbar links to: clears the floating navbar and the mini navbar. */
 const SECTION_SCROLL = 'scroll-mt-[150px] sm:scroll-mt-[156px]';
@@ -102,6 +103,8 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
 
   return (
     <SiteShell activePath="/tour-packages" pageLabel={tour.name}>
+      {/* Round 9, Part 2: the enquiry popup opens by itself after a few seconds, once per session. */}
+      <AutoEnquiryPrompt tourName={tour.name} tourSlug={tour.slug} />
       {/*
         Round 7: the page sits on our home page's secondary background
         (redux-cream) with white cards on it. The negative margin pulls the

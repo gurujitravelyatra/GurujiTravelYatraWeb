@@ -18,6 +18,7 @@ import { PhoneField } from './PhoneField';
 import { DateField } from './DateField';
 import { TurnstileWidget } from './TurnstileWidget';
 import { GTY_PHONE_DISPLAY, GTY_PHONE_TEL } from '@/lib/gty-contact';
+import { markEnquiryPopupSeen } from '@/lib/auto-enquiry';
 import { Button } from '@/components/ui/button';
 
 /** The reference's `.form-row`: two fields side by side with a 14px gap from 781px up, stacked (same 14px gap) below. */
@@ -265,6 +266,8 @@ export function LeadModal({
       const result = await submitLeadRequest(request);
 
       if (result.status === 'success') {
+        // Round 9, Part 2: no automatic enquiry popup after the visitor has sent one this session.
+        markEnquiryPopupSeen('submitted');
         setDoneCopy(buildDoneCopy(variant, values.name));
         setStep('done');
         showToast();
