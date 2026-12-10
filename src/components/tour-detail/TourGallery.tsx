@@ -8,6 +8,7 @@ import { Camera } from 'lucide-react';
 import type { TourPhoto } from '@/lib/tour-detail';
 
 import { AllPhotosDialog } from './AllPhotosDialog';
+import { useSliderAutoplay } from './useSliderAutoplay';
 
 /**
  * Round 7, Part A: the photo area at the top of the tour page.
@@ -19,6 +20,11 @@ import { AllPhotosDialog } from './AllPhotosDialog';
  *
  * Below md, one full-width swipe slider (4:3, 20px corners) with a "3 / 12"
  * counter. Every tile and the pill open the all-photos view at that photo.
+ *
+ * Round 9, Part 3: below md the slider plays by itself (every 4s, 500ms
+ * slide, loops; pauses on touch, off-screen, hidden tab, open photos view;
+ * never with reduced motion), see `useSliderAutoplay`. The next photo is
+ * loaded ahead. Desktop grid unchanged.
  */
 
 export interface TourGalleryProps {
@@ -44,6 +50,7 @@ export function TourGallery({ photos, tourName, tagline }: TourGalleryProps) {
   const [slide, setSlide] = useState(0);
   const openerRef = useRef<HTMLElement | null>(null);
   const sliderRef = useRef<HTMLUListElement>(null);
+  useSliderAutoplay(sliderRef, photos.length, openAt !== null);
 
   const open = (index: number, opener: HTMLElement) => {
     openerRef.current = opener;
@@ -125,7 +132,16 @@ export function TourGallery({ photos, tourName, tagline }: TourGalleryProps) {
                 aria-label={`Open ${photo.alt}`}
                 className="absolute inset-0 outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-redux-crimson"
               >
-                <Image src={photo.url} alt={photo.alt} fill priority={index === 0} sizes="(min-width: 768px) 1px, 100vw" className="object-cover" />
+                <Image
+                  src={photo.url}
+                  alt={photo.alt}
+                  fill
+                  priority={index === 0}
+                  // Round 9: the photo the slider shows next is fetched ahead (and the first again before looping back).
+                  loading={index === 0 ? undefined : index <= slide + 1 ? 'eager' : 'lazy'}
+                  sizes="(min-width: 768px) 1px, 100vw"
+                  className="object-cover"
+                />
               </button>
             </li>
           ))}
