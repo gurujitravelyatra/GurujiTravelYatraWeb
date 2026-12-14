@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ChevronDown, Route, Utensils } from 'lucide-react';
 
 import type { CrmItineraryDay } from '@/server/crm/types';
@@ -14,6 +14,11 @@ export const TOUR_REVEAL = { fade: true, distance: 14, duration: 0.45 } as const
 /** Round 8: day cards stagger by 70ms; capped so a card far down the list never waits long. */
 const STAGGER_S = 0.07;
 const MAX_STAGGER_STEPS = 4;
+
+/** Round 10: the route strip asks for a day to be opened with this window event (`detail` is the day number). */
+export const OPEN_ITINERARY_DAY_EVENT = 'gty:open-itinerary-day';
+/** Round 10: the id of a day card, the route strip's scroll target. */
+export const itineraryDayId = (day: number) => `itinerary-day-${day}`;
 
 /**
  * Round 8 (reference, measured 2026-12-10): the day-by-day accordion. Each
@@ -42,6 +47,16 @@ export function ItineraryAccordion({ days, headingId }: { days: CrmItineraryDay[
       else next.add(day);
       return next;
     });
+  useEffect(() => {
+    const openDay = (event: Event) => {
+      const day = (event as CustomEvent<unknown>).detail;
+      if (typeof day !== 'number') return;
+      setOpen((current) => (current.has(day) ? current : new Set(current).add(day)));
+    };
+    window.addEventListener(OPEN_ITINERARY_DAY_EVENT, openDay);
+    return () => window.removeEventListener(OPEN_ITINERARY_DAY_EVENT, openDay);
+  }, []);
+
   const toggleAll = () => setOpen(allOpen ? new Set() : new Set(days.map((day) => day.day)));
 
   return (
@@ -74,7 +89,7 @@ export function ItineraryAccordion({ days, headingId }: { days: CrmItineraryDay[
           const isOpen = open.has(day.day);
           const panelId = `${baseId}-day-${day.day}`;
           return (
-            <li key={day.day}>
+            <li key={day.day} id={itineraryDayId(day.day)} className="scroll-mt-[150px] sm:scroll-mt-[156px]">
               <Reveal {...TOUR_REVEAL} delay={Math.min(index, MAX_STAGGER_STEPS) * STAGGER_S}>
                 <div
                   data-testid="day-card"

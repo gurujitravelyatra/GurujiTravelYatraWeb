@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
-import { routeStops } from '@/lib/tour-detail';
+import { firstDayForPlace, routeStops, titleCasePlace } from '@/lib/tour-detail';
 
 import { RouteStrip } from '../RouteStrip';
 import { SCROLLSPY_LINE_PX, TourSectionNav } from '../TourSectionNav';
@@ -14,29 +14,66 @@ describe('routeStops', () => {
     expect(routeStops([stop(' Ahmedabad '), stop(''), stop('Srinagar', 3), stop('Pahalgam', 2)])).toEqual([stop('Ahmedabad'), stop('Srinagar', 3), stop('Pahalgam', 2)]);
   });
 
-  it('is empty with fewer than two stops (the strip hides)', () => {
-    expect(routeStops([stop('Kasol', 1)])).toEqual([]);
-    expect(routeStops([stop('Kasol'), stop('  ')])).toEqual([]);
+  it('keeps a single stop and is empty only when no stop has a name', () => {
+    expect(routeStops([stop('Kasol', 1)])).toEqual([stop('Kasol', 1)]);
+    expect(routeStops([stop('  ')])).toEqual([]);
     expect(routeStops([])).toEqual([]);
   });
 });
 
-describe('RouteStrip', () => {
-  it('lists the stops with the first and last in red tint, chevrons between', () => {
-    const { container } = render(<RouteStrip stops={[stop('Ahmedabad'), stop('Jammu', 1), stop('Srinagar', 3)]} />);
-    expect(screen.getByTestId('tour-route')).toHaveClass('mt-8', 'flex', 'items-center', 'gap-3', 'border-t', 'border-gray-100', 'pt-6');
-    const stops = within(screen.getByRole('list', { name: 'Route' })).getAllByRole('listitem');
-    expect(stops.map((item) => item.textContent)).toEqual(['Ahmedabad', 'Jammu', 'Srinagar']);
-    expect(within(stops[0]).getByText('Ahmedabad')).toHaveClass('bg-redux-crimson-tint', 'text-redux-crimson-dark');
-    expect(within(stops[1]).getByText('Jammu')).not.toHaveClass('bg-redux-crimson-tint');
-    expect(within(stops[2]).getByText('Srinagar')).toHaveClass('bg-redux-crimson-tint', 'text-redux-crimson-dark');
-    expect(container.querySelectorAll('svg')).toHaveLength(2);
-    expect(screen.getByRole('list', { name: 'Route' })).toHaveClass('overflow-x-auto', 'no-scrollbar');
+describe('titleCasePlace / firstDayForPlace', () => {
+  it('title-cases for display only', () => {
+    expect(titleCasePlace('GANDHINAGAR')).toBe('Gandhinagar');
+    expect(titleCasePlace('sri nagar')).toBe('Sri Nagar');
+    expect(titleCasePlace('KULLU-MANALI')).toBe('Kullu-Manali');
   });
 
-  it('renders nothing with fewer than two stops', () => {
-    expect(render(<RouteStrip stops={[]} />).container).toBeEmptyDOMElement();
-    expect(render(<RouteStrip stops={[stop('Kasol')]} />).container).toBeEmptyDOMElement();
+  it('finds the first day whose title names the place as a whole word', () => {
+    const days = [
+      { day: 1, title: 'GANDHINAGAR TO CHANDIGARH' },
+      { day: 2, title: 'ARRIVAL AT CHANDIGARH - SHIMLA SIGHTSEEING' },
+      { day: 3, title: 'SHIMLA - KUFRI' },
+    ];
+    expect(firstDayForPlace(days, 'Shimla')).toBe(2);
+    expect(firstDayForPlace(days, 'CHANDIGARH')).toBe(1);
+    expect(firstDayForPlace(days, 'Gandhi')).toBeNull();
+    expect(firstDayForPlace(days, 'Manali')).toBeNull();
+  });
+});
+
+const day = (n: number, title: string) => ({ day: n, title, detail: '', from: '', to: '', mode: '', meals: '' });
+
+describe('RouteStrip', () => {
+  it('shows Title Case chips, nights badges, Start/End labels and chevrons between', () => {
+    const { container } = render(<RouteStrip stops={[stop('AHMEDABAD'), stop('Jammu', 1), stop('SRINAGAR', 3), stop('Ahmedabad')]} days={[]} />);
+    const stops = within(screen.getByRole('list', { name: 'Route' })).getAllByTestId('route-stop');
+    expect(stops).toHaveLength(4);
+    expect(stops[0]).toHaveTextContent('Start');
+    expect(stops[0]).toHaveTextContent('Ahmedabad');
+    expect(stops[3]).toHaveTextContent('End');
+    expect(stops[3]).toHaveTextContent('Ahmedabad');
+    expect(stops[2]).toHaveTextContent('Srinagar3N');
+    expect(screen.getAllByTestId('route-nights').map((badge) => badge.textContent)).toEqual(['1N', '3N']);
+    expect(container.querySelectorAll('li svg')).toHaveLength(3);
+    expect(screen.getByRole('list', { name: 'Route' })).toHaveClass('overflow-x-auto', 'no-scrollbar', 'snap-x', 'snap-proximity');
+  });
+
+  it('a chip whose place is in a day title scrolls to that day and asks for it to open', () => {
+    const target = document.createElement('li');
+    target.id = 'itinerary-day-2';
+    target.scrollIntoView = jest.fn();
+    document.body.appendChild(target);
+    const opened = jest.fn();
+    window.addEventListener('gty:open-itinerary-day', (event) => opened((event as CustomEvent).detail));
+    render(<RouteStrip stops={[stop('Ahmedabad'), stop('Srinagar', 3)]} days={[day(1, 'Ahmedabad to Jammu'), day(2, 'Jammu - SRINAGAR')]} />);
+    fireEvent.click(screen.getByRole('button', { name: /Srinagar, 3 nights\. Go to day 2/ }));
+    expect(opened).toHaveBeenCalledWith(2);
+    expect(target.scrollIntoView).toHaveBeenCalled();
+    target.remove();
+  });
+
+  it('renders nothing for an empty route', () => {
+    expect(render(<RouteStrip stops={[]} days={[]} />).container).toBeEmptyDOMElement();
   });
 });
 

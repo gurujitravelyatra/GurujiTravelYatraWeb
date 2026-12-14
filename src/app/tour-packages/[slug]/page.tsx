@@ -148,7 +148,7 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
           {/* Round 8: route row from the CRM `route` field only (hidden with fewer than two stops). */}
           {route.length > 0 && (
             <Reveal {...TOUR_REVEAL}>
-              <RouteStrip stops={route} />
+              <RouteStrip stops={route} days={tour.itinerary} />
             </Reveal>
           )}
         </div>

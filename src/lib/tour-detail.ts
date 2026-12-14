@@ -29,13 +29,32 @@ export function splitTourName(name: string): { lead: string; accent: string } {
 }
 
 /**
- * Round 8: the route strip's stops come ONLY from the CRM's `route` field,
- * in its order (never from places, the departure city or itinerary text).
- * Fewer than two stops is no route: `[]`, and the strip hides.
+ * The route strip's stops come ONLY from the CRM's `route` field, in its
+ * order (never from places, the departure city or itinerary text). Blank
+ * stops are dropped; an empty route is `[]` and the strip hides (Round 10).
  */
 export function routeStops(route: readonly CrmTourRouteStop[]): CrmTourRouteStop[] {
-  const stops = route.map((stop) => ({ place: stop.place.trim(), nights: stop.nights })).filter((stop) => stop.place);
-  return stops.length >= 2 ? stops : [];
+  return route.map((stop) => ({ place: stop.place.trim(), nights: stop.nights })).filter((stop) => stop.place);
+}
+
+/** Round 10: "GANDHINAGAR" / "sri nagar" → "Gandhinagar" / "Sri Nagar" for display only (the stored text is unchanged). */
+export function titleCasePlace(place: string): string {
+  return place
+    .trim()
+    .toLowerCase()
+    .replace(/(^|[\s\-/(])(\p{L})/gu, (_match, before: string, letter: string) => before + letter.toUpperCase());
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Round 10: the first itinerary day whose title names the place (whole words, any case), or `null`. */
+export function firstDayForPlace(days: readonly Pick<CrmItineraryDay, 'day' | 'title'>[], place: string): number | null {
+  const name = place.trim();
+  if (!name) return null;
+  const pattern = new RegExp(`(^|[^\\p{L}])${escapeRegExp(name)}($|[^\\p{L}])`, 'iu');
+  return days.find((day) => pattern.test(day.title))?.day ?? null;
 }
 
 /** "Shimla 2N · Kasol 1N · Manali 2N": the route stops that have nights, in order; `''` when none do. */
