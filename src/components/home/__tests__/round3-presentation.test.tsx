@@ -1,7 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 
 import { Hero } from '../Hero';
-import { InstagramStrip } from '../InstagramStrip';
 import { Navbar } from '@/components/layout/Navbar';
 import { WhatsAppCtaSection } from '@/components/layout/WhatsAppCtaSection';
 import { resolveSiteContact } from '@/lib/site-contact';
@@ -85,34 +84,3 @@ describe('Part 5 — the hero background word', () => {
   });
 });
 
-describe('Part 6 — the postcards', () => {
-  it('renders the six postcards, in order, as one list that becomes a snap row below 768px', () => {
-    render(<InstagramStrip instagramUrl="https://www.instagram.com/gurujitravelyatra/" />);
-
-    const row = screen.getByRole('list', { name: 'Postcards' });
-    const items = within(row).getAllByRole('listitem');
-    expect(items.map((item) => within(item).getByText(/^Postcard \d\d$/).textContent)).toEqual([
-      'Postcard 01',
-      'Postcard 02',
-      'Postcard 03',
-      'Postcard 04',
-      'Postcard 05',
-      'Postcard 06',
-    ]);
-    expect(row).toHaveClass('max-md:flex', 'max-md:overflow-x-auto', 'max-md:snap-x', 'max-md:snap-proximity', 'no-scrollbar');
-    // Desktop grids are what they were.
-    expect(row).toHaveClass('md:grid', 'md:grid-cols-3', 'lg:grid-cols-6');
-    for (const item of items) expect(item).toHaveClass('max-md:snap-start', 'max-md:flex-none');
-  });
-
-  it('gives every postcard its own resting tilt and no float animation (Round 9: still while swiping)', () => {
-    render(<InstagramStrip instagramUrl="https://www.instagram.com/gurujitravelyatra/" />);
-
-    const cards = Array.from(screen.getByTestId('postcard-row').querySelectorAll<HTMLElement>('.postcard-float'));
-    expect(cards).toHaveLength(6);
-    for (const card of cards) {
-      expect(card.style.getPropertyValue('--postcard-tilt')).toMatch(/deg$/);
-      expect(card.style.getPropertyValue('--postcard-duration')).toBe('');
-    }
-  });
-});

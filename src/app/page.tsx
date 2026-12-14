@@ -1,4 +1,4 @@
-import { getPlaces, getSite, getTours } from '@/server/crm/client';
+import { getInstagramPosts, getPlaces, getSite, getTours } from '@/server/crm/client';
 import { loadUpcomingDepartures } from '@/server/departures/load-departures';
 import { UpcomingDeparturesSection } from '@/components/departures/UpcomingDeparturesSection';
 import { toSiteStatsSummary } from '@/lib/site-stats';
@@ -95,7 +95,7 @@ const TOUR_ROW_CAP = 12;
 const POPULAR_TOURS_OVERFETCH = TOUR_ROW_CAP * 2;
 
 export default async function HomePage() {
-  const [site, places, domesticPageTours, internationalTours, reviews, upcoming] = await Promise.all([
+  const [site, places, domesticPageTours, internationalTours, reviews, upcoming, instagramPosts] = await Promise.all([
     getSite(),
     getPlaces(),
     getTours({ pageSize: POPULAR_TOURS_OVERFETCH }),
@@ -109,6 +109,8 @@ export default async function HomePage() {
     getReviews(),
     // Round 10: never throws (a CRM failure reads as "no departures" and the section hides).
     loadUpcomingDepartures(),
+    // Round 10: never throws (no posts, or the endpoint missing or down, hides the section).
+    getInstagramPosts(12),
   ]);
 
   const contact = resolveSiteContact(site.settings);
@@ -178,7 +180,7 @@ export default async function HomePage() {
         the thing that brief's own `Field`/`extract-utm` extraction out of
         `LeadModal.tsx` was trying to avoid.
       */}
-      <InstagramStrip instagramUrl={contact.instagramUrl} />
+      <InstagramStrip instagramUrl={contact.instagramUrl} posts={instagramPosts} />
       {reviews.length > 0 && <ReviewsSection reviews={reviews} />}
       {/* Round 3 (2026-11-17), Part 3: the WhatsApp contact box now comes from `SiteShell`, once, for every route. */}
     </SiteShell>

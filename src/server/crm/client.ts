@@ -6,6 +6,7 @@ import { getCrmApiUrl, getWebsiteApiKey, isBuildPhase } from './config';
 import {
   crmCategoryCountSchema,
   crmDeparturesTourCardSchema,
+  crmInstagramPostSchema,
   crmPlaceSchema,
   crmSiteImageSchema,
   crmSiteSettingsSchema,
@@ -21,6 +22,7 @@ import type {
   CrmEnquiryRequest,
   CrmEnquiryResponse,
   CrmErrorBody,
+  CrmInstagramPost,
   CrmPlace,
   CrmSiteImage,
   CrmSiteResponse,
@@ -421,6 +423,28 @@ export async function getDepartures(params: DeparturesParams = {}): Promise<CrmD
     );
     const months = Array.isArray(raw.months) ? raw.months.filter((m): m is string => typeof m === 'string') : [];
     return { departures, months };
+  });
+}
+
+/** Round 10: Instagram posts are re-read at most every 60s, so a new post shows after a reload. */
+export const INSTAGRAM_REVALIDATE_S = 60;
+
+/**
+ * Round 10, section 6: `GET /public/instagram-posts?limit=N` → `{ posts }`.
+ * Never throws: any failure (including the endpoint not being deployed yet,
+ * a 404) is logged and reads as no posts, so the home section hides.
+ */
+export async function getInstagramPosts(limit = 12): Promise<CrmInstagramPost[]> {
+  const path = 'GET /public/instagram-posts';
+  return withFallbackAlways(path, [], async () => {
+    const body = await fetchCrm<unknown>({
+      path: '/public/instagram-posts',
+      query: { limit },
+      tags: ['crm:instagram-posts'],
+      revalidate: INSTAGRAM_REVALIDATE_S,
+    });
+    const raw = (body ?? {}) as Record<string, unknown>;
+    return parseArrayLeniently(path, crmInstagramPostSchema, Array.isArray(raw.posts) ? raw.posts : []).parsed;
   });
 }
 

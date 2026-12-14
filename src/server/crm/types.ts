@@ -169,6 +169,14 @@ export interface CrmTourRedirect {
   redirectTo: string;
 }
 
+/** Round 10: `GET /public/instagram-posts` row. `caption` is `''` when the CRM has none. */
+export interface CrmInstagramPost {
+  id: string;
+  postUrl: string;
+  coverImageUrl: string;
+  caption: string;
+}
+
 export interface CrmDeparturesTourCard extends CrmTourCard {
   departureDate: string;
   /** Round 10: the CRM's note for this date; `''` when none. */

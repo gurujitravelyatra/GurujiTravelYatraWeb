@@ -57,10 +57,11 @@ describe('Round 9, Part 1: horizontal rows have no per-card entrance', () => {
     expect(box.innerHTML).not.toMatch(/--focus|scale\(/);
   });
 
-  it('postcards: no per-card motion wrapper', () => {
-    render(<InstagramStrip instagramUrl="https://www.instagram.com/gurujitravelyatra/" />);
-    for (const item of Array.from(screen.getByTestId('postcard-row').querySelectorAll(':scope > li'))) {
-      expect(item.firstElementChild).toHaveClass('postcard-float');
+  it('Instagram tiles: no per-tile motion wrapper (Round 10 replaced the postcards)', () => {
+    render(<InstagramStrip instagramUrl="https://www.instagram.com/gurujitravelyatra/" posts={[{ id: '1', postUrl: 'https://www.instagram.com/p/abc/', coverImageUrl: '', caption: 'Snow day' }]} />);
+    for (const item of Array.from(screen.getByTestId('instagram-row').querySelectorAll(':scope > li'))) {
+      expect(item.firstElementChild?.tagName).toBe('A');
+      expect(item.className).not.toMatch(/opacity|delay|stagger/);
     }
   });
 });

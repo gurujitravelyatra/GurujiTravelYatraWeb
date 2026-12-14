@@ -202,6 +202,14 @@ export const crmTourRedirectSchema = z.object({ redirectTo: z.string() });
 /** `GET /public/tours/:slug` — a found tour OR a redirect body, never neither. */
 export const crmTourBySlugResponseSchema = z.union([crmTourDetailSchema, crmTourRedirectSchema]);
 
+/** Round 10: one row of `GET /public/instagram-posts` (CRM `PublicInstagramPostDto`). */
+export const crmInstagramPostSchema = z.object({
+  id: z.string(),
+  postUrl: z.string(),
+  coverImageUrl: z.string(),
+  caption: nullableText(),
+});
+
 export const crmDeparturesTourCardSchema = crmTourCardSchema.extend({ departureDate: z.string(), note: nullableText() });
 
 export const crmDeparturesResponseSchema = z.object({

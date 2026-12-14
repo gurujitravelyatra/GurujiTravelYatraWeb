@@ -325,21 +325,7 @@
   }
 }
 
-/*
-  Round 3 (2026-11-17), Part 6: the home page's postcards, in their mobile
-  scroll row only (below 768px). Each card rests at its own small tilt and
-  floats slowly up and down; `--postcard-*` are set per card inline.
-  Uses the individual `rotate`/`translate` properties so it never fights a
-  `transform`. The float exists only when the visitor has NOT asked for
-  reduced motion - the tilt (a static look, not motion) stays either way.
-*/
-@media (max-width: 767.98px) {
-  .postcard-float {
-    rotate: var(--postcard-tilt, 0deg);
-  }
-}
-
-/* Round 9, Part 1: no float animation any more: cards in a swipe row stay still. */
+/* Round 10: the postcards (and their tilt) are replaced by real Instagram posts. */
 
 @keyframes tour-fade-in {
   from {
