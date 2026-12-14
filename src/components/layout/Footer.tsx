@@ -66,7 +66,8 @@ export function Footer({ contact }: FooterProps) {
               <Image src="/logo/gty-logo-mark.webp" alt="Guruji Travel Yatra" width={58} height={58} className="h-full w-full object-contain" />
             </span>
             <p className="leading-[1.05] text-white">
-              <span className="block font-marker text-22 leading-[1.1] tracking-wide">Guruji</span>
+              {/* Round 10, section 7: GURUJI in the same bold uppercase sans as TRAVEL YATRA, a little larger (footer only; the header logo is its own markup). */}
+              <span className="block text-[17px] font-extrabold uppercase leading-[1.1] tracking-wider" data-testid="footer-logo-guruji">Guruji</span>
               <span className="block text-13 font-extrabold tracking-wider">TRAVEL YATRA</span>
             </p>
           </Link>
