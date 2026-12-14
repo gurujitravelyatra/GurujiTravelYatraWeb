@@ -147,8 +147,55 @@ function EmailInput({ className, invalid, registration }: { className: string; i
   );
 }
 
-/** Inert stub for the brochure done-step's download button — see TODO(brochure-unlock) below. */
-function noop() {}
+/** Round 10, section 10: marks the history entry a popup added (see the Back-button effect in `LeadModal`). */
+const MODAL_HISTORY_KEY = '__gtyModal';
+/**
+ * Undo the popup's own history entry. Its popstate is not a visitor's Back press, so a one-shot listener (capture
+ * phase, first in line) swallows it; it expires after a second in case the browser never sends one.
+ */
+function removeModalHistoryEntry() {
+  const swallow = (event: PopStateEvent) => {
+    event.stopImmediatePropagation();
+    window.removeEventListener('popstate', swallow, true);
+    window.clearTimeout(expiry);
+  };
+  const expiry = window.setTimeout(() => window.removeEventListener('popstate', swallow, true), 1000);
+  window.addEventListener('popstate', swallow, true);
+  window.history.back();
+}
+
+/** Round 10, section 10: the small confirm shown inside the popup before typed details are thrown away. */
+function DiscardConfirm({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
+  const keepRef = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    keepRef.current?.focus();
+  }, []);
+  return (
+    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-stone-900/30 p-6" data-testid="discard-confirm">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="discard-title" aria-describedby="discard-body" className="w-full max-w-[340px] rounded-2xl bg-white p-6 text-center font-redux-sans shadow-[0_30px_60px_-20px_rgba(0,0,0,0.45)]">
+        <h2 id="discard-title" className="font-redux-display text-xl font-medium text-stone-900">
+          Discard your details?
+        </h2>
+        <p id="discard-body" className="mt-2 text-[13px] leading-relaxed text-redux-ink-mute">
+          What you typed in this form will be lost.
+        </p>
+        <div className="mt-5 flex gap-2">
+          <button ref={keepRef} type="button" onClick={onKeep} className="flex-1 rounded-full bg-[#d92d32] px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-95">
+            Keep editing
+          </button>
+          <button type="button" onClick={onDiscard} className="flex-1 rounded-full border border-stone-300 px-4 py-2.5 text-sm font-bold text-stone-800 transition hover:border-[#d92d32] hover:text-[#d92d32]">
+            Discard
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Round 10, section 9: the same-origin brochure download (`src/app/api/brochure/[slug]/route.ts`). */
+export function brochureHref(slug: string): string {
+  return `/api/brochure/${encodeURIComponent(slug)}`;
+}
 
 /**
  * The `formType` a plain Enquiry/Brochure trigger implies.
@@ -238,6 +285,8 @@ export function LeadModal({
 }: LeadModalProps) {
   const copy = COPY[variant];
   const [step, setStep] = React.useState<Step>('form');
+  // Round 10, section 10: the "Discard your details?" confirm (see requestDismiss below).
+  const [confirmDiscard, setConfirmDiscard] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [doneCopy, setDoneCopy] = React.useState({ heading: '', body: '' });
   const [toastVisible, setToastVisible] = React.useState(false);
@@ -274,6 +323,7 @@ export function LeadModal({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
+      setConfirmDiscard(false);
       setStep('form');
       setErrorMessage(null);
       setToastVisible(false);
@@ -281,6 +331,47 @@ export function LeadModal({
   }
 
   const { setError } = form;
+
+  // Round 10, section 10: tapping outside, Esc or the phone's Back button closes the popup only when nothing has
+  // been typed; otherwise a small "Discard your details?" confirm shows inside it. X always closes.
+  const hasTyped = form.formState.isDirty;
+  const needsConfirm = step === 'form' && hasTyped;
+  const needsConfirmRef = React.useRef(needsConfirm);
+  const onCloseRef = React.useRef(onClose);
+  React.useEffect(() => {
+    needsConfirmRef.current = needsConfirm;
+    onCloseRef.current = onClose;
+  });
+  const requestDismiss = React.useCallback(() => {
+    if (needsConfirm) setConfirmDiscard(true);
+    else onClose();
+  }, [needsConfirm, onClose]);
+  const discard = React.useCallback(() => {
+    setConfirmDiscard(false);
+    form.reset(leadFormDefaultValues);
+    onClose();
+  }, [form, onClose]);
+
+  // Back button: opening the popup adds a history entry, so Back closes the popup (with the rule above) instead
+  // of leaving the page. Closing it any other way removes that entry again.
+  React.useEffect(() => {
+    if (!open || typeof window === 'undefined') return;
+    // Keep Next's own state on the entry (it reloads the page on a history entry without it).
+    window.history.pushState({ ...(window.history.state ?? {}), [MODAL_HISTORY_KEY]: true }, '');
+    const onPopState = () => {
+      if (needsConfirmRef.current) {
+        window.history.pushState({ ...(window.history.state ?? {}), [MODAL_HISTORY_KEY]: true }, '');
+        setConfirmDiscard(true);
+      } else {
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (window.history.state?.[MODAL_HISTORY_KEY]) removeModalHistoryEntry();
+    };
+  }, [open]);
 
   // Round 10: an enquiry about one departure date starts with that date in Travel Date (the visitor can still change it).
   const presetDate = open && details?.formType === 'group-tour-reservation' ? details.batchDate : undefined;
@@ -364,7 +455,12 @@ export function LeadModal({
   return (
     <ModalShell
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={(next) => {
+        if (next) return;
+        // Esc while the confirm is showing means "keep editing".
+        if (confirmDiscard) setConfirmDiscard(false);
+        else requestDismiss();
+      }}
       title={copy.title}
       description={copy.description}
       // New brief (2026-11-15), item 4: "also show a toast ...". There is
@@ -389,6 +485,7 @@ export function LeadModal({
         )
       }
     >
+      {confirmDiscard && <DiscardConfirm onKeep={() => setConfirmDiscard(false)} onDiscard={discard} />}
       {step === 'form' && (
         <FormStep
           copy={copy}
@@ -416,7 +513,13 @@ export function LeadModal({
         />
       )}
       {step === 'done' && (
-        <DoneStep variant={variant} heading={doneCopy.heading} body={doneCopy.body} onClose={onClose} />
+        <DoneStep
+          variant={variant}
+          heading={doneCopy.heading}
+          body={doneCopy.body}
+          onClose={onClose}
+          brochureSlug={variant === 'brochure' ? (details && 'tourSlug' in details ? details.tourSlug : undefined) ?? context?.tourSlug : undefined}
+        />
       )}
     </ModalShell>
   );
@@ -862,13 +965,28 @@ function DoneStep({
   heading,
   body,
   onClose,
+  brochureSlug,
 }: {
   variant: LeadModalVariant;
   heading: string;
   body: string;
   onClose: () => void;
+  /** Round 10: the tour whose brochure to download (brochure variant only). */
+  brochureSlug?: string;
 }) {
   const shouldReduceMotion = useReducedMotion();
+  const href = variant === 'brochure' && brochureSlug ? brochureHref(brochureSlug) : null;
+  // Round 10, section 9: the download starts by itself once (a hidden same-origin iframe; the response is an
+  // attachment, so the page stays put). The link below is a real <a>, never a JS click, for a retry or for
+  // browsers that ignore the iframe (iPhone Safari opens the PDF in a tab instead, which is fine).
+  const [autoStarted, setAutoStarted] = React.useState(false);
+  React.useEffect(() => {
+    if (!href) return;
+    const frame = requestAnimationFrame(() => setAutoStarted(true));
+    return () => cancelAnimationFrame(frame);
+  }, [href]);
+  const shownHeading = href ? 'Your brochure is downloading' : heading;
+  const shownBody = href ? "If it hasn't started, use the button below." : body;
 
   return (
     // New brief (2026-11-15, "horizontal card"): "the card switches to a
@@ -887,8 +1005,11 @@ function DoneStep({
         >
           <Check size={26} aria-hidden="true" />
         </motion.div>
-        <h2 className="font-redux-display text-2xl font-medium leading-[1.15] tracking-tight text-stone-900">{heading}</h2>
-        <p className="max-w-sm text-[13px] leading-relaxed text-redux-ink-mute">{body}</p>
+        <h2 className="font-redux-display text-2xl font-medium leading-[1.15] tracking-tight text-stone-900" role={href ? 'status' : undefined}>
+          {shownHeading}
+        </h2>
+        <p className="max-w-sm text-[13px] leading-relaxed text-redux-ink-mute">{shownBody}</p>
+        {href && autoStarted && <iframe src={href} title="Brochure download" aria-hidden="true" tabIndex={-1} className="hidden" data-testid="brochure-autostart" />}
         <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row">
           <button
             type="button"
@@ -898,18 +1019,16 @@ function DoneStep({
             Close
           </button>
           {variant === 'brochure' ? (
-            // TODO(brochure-unlock): no real PDF/file host exists yet
-            // (BLOCKERS.md Open Question 3) — this stays an inert UI stub,
-            // same as before this redesign; only the surrounding panel (and
-            // the 3 now-removed sibling stub buttons it used to sit beside)
-            // changed.
-            <button
-              type="button"
-              onClick={noop}
-              className="btn-shine flex flex-1 items-center justify-center gap-2 rounded-full bg-[#d92d32] px-6 py-3 text-[15px] font-bold text-white shadow-[0_16px_30px_-16px_rgba(217,45,50,0.7)] transition-all duration-300 hover:-translate-y-0.5 hover:brightness-95"
-            >
-              Download brochure <span aria-hidden="true">↓</span>
-            </button>
+            href && (
+              <a
+                href={href}
+                download
+                data-testid="brochure-download"
+                className="btn-shine flex flex-1 items-center justify-center gap-2 rounded-full bg-[#d92d32] px-6 py-3 text-[15px] font-bold text-white shadow-[0_16px_30px_-16px_rgba(217,45,50,0.7)] transition-all duration-300 hover:-translate-y-0.5 hover:brightness-95"
+              >
+                Download brochure <span aria-hidden="true">↓</span>
+              </a>
+            )
           ) : (
             <button
               type="button"

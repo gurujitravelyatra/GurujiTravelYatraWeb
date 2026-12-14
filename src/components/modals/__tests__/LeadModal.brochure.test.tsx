@@ -73,7 +73,24 @@ describe('LeadModal variant="brochure"', () => {
    * CTA ("Download brochure" here, "Continue exploring" for enquiry) — not
    * the previous 4-stub-button brochure-only layout.
    */
-  it("the done step says the brochure is ready and offers a single Download brochure CTA alongside Close", async () => {
+  it('Round 10: with a tour, the done step starts the download once and offers a real Download brochure link alongside Close', async () => {
+    const user = userEvent.setup();
+    submitLead.mockResolvedValue({ status: 'success', leadId: 'lead-1' });
+
+    render(<LeadModal variant="brochure" open context={{ ...context, tourSlug: 'spiti-valley' }} onClose={jest.fn()} />);
+    await fillRequiredFields(user);
+    await user.click(screen.getByRole('button', { name: /Get my brochure/ }));
+
+    expect(await screen.findByText('Your brochure is downloading')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /Download brochure/ });
+    expect(link).toHaveAttribute('href', '/api/brochure/spiti-valley');
+    expect(link).toHaveAttribute('download');
+    expect(await screen.findByTestId('brochure-autostart')).toHaveAttribute('src', '/api/brochure/spiti-valley');
+    expect(screen.getAllByTestId('brochure-autostart')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+
+  it('without a tour (no brochure to fetch) the done step thanks the visitor and only offers Close', async () => {
     const user = userEvent.setup();
     submitLead.mockResolvedValue({ status: 'success', leadId: 'lead-1' });
 
@@ -82,8 +99,7 @@ describe('LeadModal variant="brochure"', () => {
     await user.click(screen.getByRole('button', { name: /Get my brochure/ }));
 
     expect(await screen.findByText('Thank you!')).toBeInTheDocument();
-    expect(screen.getByText('Your brochure is ready.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Download brochure/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Download brochure/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /View Brochure/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Send to Email' })).not.toBeInTheDocument();
