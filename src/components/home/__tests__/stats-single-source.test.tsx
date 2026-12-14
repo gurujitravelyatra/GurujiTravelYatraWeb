@@ -49,7 +49,8 @@ const UNCONFIRMED_STATS: SiteStatsSummary = {
  * for a value now split across elements.
  */
 function getStatValueNode(container: HTMLElement, text: string): HTMLElement {
-  return within(container).getByText((_, element) => element?.textContent === text);
+  // Round 10: the number sits in a count-up wrapper inside the <p>; the outermost match is the stat line itself.
+  return within(container).getAllByText((_, element) => element?.textContent === text)[0];
 }
 
 describe('Hero renders the SiteStatsSummary it is given — no literal of its own', () => {

@@ -1,12 +1,12 @@
 'use client';
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 
 import type { SiteStatsSummary } from '@/lib/site-stats';
 import { cloudinaryDisplayUrl, safeMediaUrl } from '@/lib/cloudinary-url';
-import { CountUpStat } from './CountUpStat';
+import { CountUpStat, useCountUpTrigger } from './CountUpStat';
 import { HeroCtas } from './HeroCtas';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -271,7 +271,7 @@ export function Hero({ headline, heroImageUrl, stats }: HeroProps) {
   const { scrollY } = useScroll();
   const parallaxY = useTransform(scrollY, [0, 900], [0, 110]);
   const statsRef = useRef<HTMLDivElement>(null);
-  const statsInView = useInView(statsRef, { once: true, amount: 0.5 });
+  const statsInView = useCountUpTrigger(statsRef);
 
   const cards: StatCard[] = [
     { key: 'happyTravellers', label: 'Happy Travellers', value: stats.happyTravellers ?? '' },
@@ -415,8 +415,9 @@ export function Hero({ headline, heroImageUrl, stats }: HeroProps) {
             className="mt-14 grid grid-cols-3 divide-x divide-white/15 rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xl"
           >
             {cards.map((card, index) => (
-              <div key={card.key} className="px-5 py-5 sm:px-8 sm:py-6">
-                <p className="font-redux-display text-3xl font-semibold leading-none text-white sm:text-4xl">
+              <div key={card.key} className="min-w-0 px-2.5 py-5 sm:px-8 sm:py-6">
+                {/* Round 10: clamp() so "10,000+" fits its third of the box down to 320px; number and "+" never wrap apart. */}
+                <p className="whitespace-nowrap font-redux-display text-[clamp(1.125rem,5.2vw,1.875rem)] font-semibold leading-none tabular-nums text-white sm:text-4xl">
                   {/*
                     Brief §A6 (2026-11-14): counts up 0 -> value on scroll into
                     view (stagger 0/0.12/0.24s), settling back on the EXACT

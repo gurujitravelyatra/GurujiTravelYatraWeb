@@ -1,77 +1,122 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { animate } from 'framer-motion';
 
 import { parseCountableStat } from '@/lib/count-up-stat';
 
+/** Round 10, section 3: the count takes about 1.2s, ease-out (the earlier 1.8s + 1s delay felt late). */
+export const COUNT_UP_DURATION_S = 1.2;
+/** Round 10: counting starts once 15% of the box is on screen, ignoring the bottom 10% of the viewport. */
+export const COUNT_UP_THRESHOLD = 0.15;
+export const COUNT_UP_ROOT_MARGIN = '0px 0px -10% 0px';
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Round 10, section 3: true from the moment 15% of the box is visible
+ * (IntersectionObserver, threshold 0.15, rootMargin "0px 0px -10% 0px"),
+ * once per page view. A box already on screen at load or reload reports
+ * straight after hydration (the observer's first callback). Without
+ * IntersectionObserver it is true at once.
+ */
+export function useCountUpTrigger(ref: RefObject<Element | null>): boolean {
+  const [start, setStart] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      const frame = requestAnimationFrame(() => setStart(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setStart(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: COUNT_UP_THRESHOLD, rootMargin: COUNT_UP_ROOT_MARGIN }
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return start;
+}
+
 export interface CountUpStatProps {
-  /** The exact CRM stat string ("10,000+") — rendered verbatim before/after the animation. */
+  /** The exact CRM stat string ("10,000+"), rendered as is on the server and when the count ends. */
   value: string;
-  /** The per-card stagger (0, 0.12, 0.24) — the brief's own `delay: 1 + stagger` adds the 1s baseline. */
+  /** Per-card stagger in seconds (0, 0.12, 0.24). */
   stagger: number;
-  /** Shared trigger — every card in a stats band starts from the same `useInView` flip. */
+  /** Shared trigger from `useCountUpTrigger` on the stats box. */
   start: boolean;
-  /** Applied to the trailing suffix only ("+" in red), per brief §A6. */
+  /** Applied to the trailing suffix only ("+" in red). */
   suffixClassName?: string;
 }
 
 /**
- * Brief §3 (2026-11-14 round) / §A6-A7 (2026-11-14 "Redux" round): counts a
- * CRM stat up from 0 via framer-motion's imperative `animate(0, value,
- * {duration: 1.8, delay: 1 + stagger, ease: "easeOut"})`, exactly as the
- * spec names it, then settles on the EXACT CRM string — never a re-derived
- * one — so the "rendered verbatim" contract (`Hero`/`WhyGtyBand`'s own
- * header) holds at rest, before AND after the animation runs.
+ * Counts a CRM stat up from 0 and settles on the EXACT CRM string.
  *
- * "Render the FINAL value in the server HTML... never show 0+ ... when
- * JavaScript is blocked": `useState`'s initializer runs during SSR too, so
- * the server-rendered HTML already contains the real digits — there is no
- * server-rendered "0" state at all, and with JS blocked (no hydration, no
- * effect) this is simply what stays on screen forever.
- *
- * The animation itself never mutates state synchronously during the mount
- * effect — framer-motion's `animate()` schedules its first tick via a real
- * timer/rAF, never inline — so a synchronous `getByText(value)` right after
- * `render()` in a unit test still sees the untouched CRM string, matching
- * every existing stats test.
+ * Round 10, section 3:
+ *  - the server HTML holds the final number (SEO, no-JS);
+ *  - after hydration the number switches to 0 and counts up when the box
+ *    triggers (about 1.2s, ease-out), once per page view;
+ *  - no layout shift: the final string stays in the layout (transparent while
+ *    counting, and still what screen readers read) and the counting digits
+ *    sit on top of it in the same grid cell, with tabular numbers;
+ *  - number and "+" never break apart (one inline grid, `white-space: nowrap`);
+ *  - with prefers-reduced-motion the final number simply stays.
  */
 export function CountUpStat({ value, stagger, start, suffixClassName }: CountUpStatProps) {
-  // `useMemo`, not a plain `const` — `parseCountableStat` returns a fresh
-  // object literal on every call, and that object sat in the effect below's
-  // dependency array. A fresh reference on every render (including the ones
-  // the animation's own `onUpdate` triggers) made the effect tear down and
-  // reconnect on every tick; the `startedRef` guard then stopped it from
-  // ever restarting, freezing the display at whatever the FIRST tick showed
-  // — visually "stuck at 0" forever. Memoising on `value` (a primitive)
-  // keeps the same object across re-renders until the CRM string itself
-  // changes, so the effect only ever runs once per real start.
+  // Memoised on the primitive `value`: a fresh object every render would restart the effect below on every tick.
   const parsed = useMemo(() => parseCountableStat(value), [value]);
-  const [displayNumber, setDisplayNumber] = useState(parsed?.rawDigits ?? value);
-  const startedRef = useRef(false);
+  const [counting, setCounting] = useState<string | null>(null);
+  const doneRef = useRef(false);
+
+  // After hydration (never during it, so server and client markup match): show 0 until the box triggers.
+  useEffect(() => {
+    if (!parsed || doneRef.current || prefersReducedMotion()) return;
+    const frame = requestAnimationFrame(() => {
+      if (!doneRef.current) setCounting('0');
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [parsed]);
 
   useEffect(() => {
-    if (!start || !parsed || startedRef.current) return;
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    startedRef.current = true;
-
+    if (!start || !parsed || doneRef.current || prefersReducedMotion()) return;
+    doneRef.current = true;
     const controls = animate(0, parsed.target, {
-      duration: 1.8,
-      delay: 1 + stagger,
+      duration: COUNT_UP_DURATION_S,
+      delay: stagger,
       ease: 'easeOut',
-      onUpdate: (latest) => setDisplayNumber(Math.round(latest).toLocaleString('en-IN')),
-      onComplete: () => setDisplayNumber(parsed.rawDigits),
+      onUpdate: (latest) => setCounting(Math.round(latest).toLocaleString('en-IN')),
+      onComplete: () => setCounting(null),
     });
-
-    return () => controls.stop();
+    return () => {
+      // Stopped before the end (unmount, or React's dev double-run): allow a fresh start.
+      controls.stop();
+      doneRef.current = false;
+    };
   }, [start, parsed, stagger]);
 
-  if (!parsed) return <>{value}</>;
+  if (!parsed) return <span className="whitespace-nowrap">{value}</span>;
 
+  const suffix = parsed.suffix && <span className={suffixClassName}>{parsed.suffix}</span>;
   return (
-    <>
-      {displayNumber}
-      {parsed.suffix && <span className={suffixClassName}>{parsed.suffix}</span>}
-    </>
+    <span className="inline-grid whitespace-nowrap tabular-nums" data-testid="count-up">
+      <span className={`[grid-area:1/1] ${counting !== null ? 'opacity-0' : ''}`}>
+        {parsed.rawDigits}
+        {suffix}
+      </span>
+      {counting !== null && (
+        <span aria-hidden="true" className="[grid-area:1/1] text-left" data-testid="count-up-live">
+          {counting}
+          {suffix}
+        </span>
+      )}
+    </span>
   );
 }

@@ -1,11 +1,11 @@
 'use client';
 
 import { type ReactNode, useRef } from 'react';
-import { useInView } from 'framer-motion';
+
 import { Award, Headset, MapPin, ShieldCheck, Soup, Users } from 'lucide-react';
 
 import type { SiteStatsSummary } from '@/lib/site-stats';
-import { CountUpStat } from './CountUpStat';
+import { CountUpStat, useCountUpTrigger } from './CountUpStat';
 import { FeatureBoxRow } from './FeatureBoxRow';
 import { Reveal } from './Reveal';
 
@@ -106,7 +106,7 @@ export function WhyGtyBand({ stats }: WhyGtyBandProps) {
   // Brief §A7 (2026-11-14): the same 0-to-X count-up as the hero's stats
   // band, triggered once this band itself (not the pillars above it)
   // scrolls 50% into view.
-  const statsInView = useInView(statsRef, { once: true, amount: 0.5 });
+  const statsInView = useCountUpTrigger(statsRef);
 
   const allStats: StatEntry[] = [
     { key: 'happyTravellers', icon: STATS_ICONS.happyTravellers, label: 'Happy Travellers', value: stats.happyTravellers },
