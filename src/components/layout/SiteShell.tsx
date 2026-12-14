@@ -1,7 +1,6 @@
 import { getSite } from '@/server/crm/client';
 import { resolveSiteContact } from '@/lib/site-contact';
 import { Navbar } from './Navbar';
-import { MobileActionBar } from './MobileActionBar';
 import { WhatsAppCtaSection } from './WhatsAppCtaSection';
 import { Footer } from './Footer';
 
@@ -41,9 +40,8 @@ export interface SiteShellProps {
  * does not need its own try/catch for that reason — the fallback already
  * happened one layer down, before `await` ever rejects here.
  *
- * DOM order matters here: `MobileActionBar` is `position: sticky; bottom: 0`
- * and relies on being the LAST element in the document flow for the "sticky
- * footer bar" trick to work — it must render after the Footer, not before it.
+ * Round 10, section 5: the phone bottom bar (Enquire / Call / WhatsApp) is
+ * removed on every page; the header keeps its own buttons.
  *
  * "Redux" redesign (2026-11-14): `Navbar` switched from `position: sticky`
  * (took real space in document flow) to `position: fixed` (brief §2) so the
@@ -70,7 +68,6 @@ export async function SiteShell({ activePath, pageLabel, children }: SiteShellPr
       <main className={isHome ? undefined : 'pt-[104px] sm:pt-[112px]'}>{children}</main>
       <WhatsAppCtaSection contact={contact} />
       <Footer contact={contact} />
-      <MobileActionBar pageLabel={pageLabel} contact={contact} />
     </div>
   );
 }

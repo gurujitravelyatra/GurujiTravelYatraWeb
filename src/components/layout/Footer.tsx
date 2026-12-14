@@ -273,15 +273,15 @@ function SocialRow({ instagramUrl, whatsappUrl }: { instagramUrl: string; whatsa
  * prerendered, so this resolves at build time: the year is correct as of each
  * deploy rather than as of whenever someone last edited this file.
  *
- * Mobile-only bottom padding (design review 2026-11-04) so `MobileActionBar`'s
- * sticky bar never sits flush against the last line of copy.
+ * Round 10, section 5: the phone bottom bar is gone, and so is the extra
+ * bottom padding that kept it off the last line.
  */
 function CopyrightBar() {
   const year = new Date().getFullYear();
 
   return (
     <div className="relative border-t border-white/15">
-      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-4 pb-[70px] text-[13px] text-white/60 sm:px-6 md:py-6 md:pb-6 lg:px-10">
+      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-[13px] text-white/60 sm:px-6 md:py-6 lg:px-10">
         {/* Round 9, Part 4: the legal pages sit next to the copyright, on every page. */}
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span>© {year} Guruji Travel Yatra. All Rights Reserved.</span>

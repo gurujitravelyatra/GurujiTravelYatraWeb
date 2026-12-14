@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { Navbar } from '../Navbar';
 import { Footer } from '../Footer';
 import { MobileMenu } from '../MobileMenu';
-import { MobileActionBar } from '../MobileActionBar';
 import { WhatsAppCtaSection } from '../WhatsAppCtaSection';
 import { MobileMenuProvider, useMobileMenu } from '../mobile-menu-context';
 import { resolveSiteContact } from '@/lib/site-contact';
@@ -86,11 +85,6 @@ describe('no public navigation surface links to /admin', () => {
 
   it('Footer', () => {
     const { container } = render(<Footer contact={contact} />);
-    assertNoAdminSurface(container);
-  });
-
-  it('MobileActionBar', () => {
-    const { container } = render(<MobileActionBar pageLabel="Home" contact={contact} />);
     assertNoAdminSurface(container);
   });
 
