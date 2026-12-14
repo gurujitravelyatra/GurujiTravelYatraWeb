@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { isValidLocalNumber, parsePhone } from '@/lib/calling-codes';
+import { EMAIL_ERROR, MOBILE_ERROR, isValidE164Mobile, isValidEmail, mobileErrorFor, splitE164 } from '@/lib/phone';
 
 /**
  * Shared Zod schema for the Enquiry and Brochure forms — tech spec §4.3.
@@ -12,26 +12,20 @@ import { isValidLocalNumber, parsePhone } from '@/lib/calling-codes';
  */
 export const leadFormSchema = z.object({
   name: z.string().trim().min(2, 'Please enter your full name.'),
+  // Round 10, section 8: E.164 from `PhoneField` ("+919876543210"); +91 needs 10 digits starting 6-9, other
+  // countries that country's valid number (libphonenumber-js). Same rule as the API route (`src/lib/phone.ts`).
   mobile: z
     .string()
     .trim()
-    .min(1, 'Please enter your mobile number.')
-    .regex(/^[+]?[\d\s-]{10,15}$/, 'Please enter a valid mobile number.')
-    // New brief (2026-11-15), item 3: "mobile valid for the selected
-    // country; India = 10 digits starting 6-9" must actually BLOCK submit,
-    // not just hint at it — `isValidLocalNumber` already existed
-    // (`PhoneField`'s own "looks incomplete" aria-invalid hint) but was
-    // never wired into the schema that gates `handleSubmit`. Reusing it
-    // here, never duplicating its digit rules, keeps the two in sync.
-    // Still never stricter than the unchanged server regex above it.
-    .refine(
-      (value) => {
-        const { callingCode, localNumber } = parsePhone(value);
-        return isValidLocalNumber(callingCode, localNumber);
-      },
-      { message: 'Please enter a valid mobile number.' }
-    ),
-  email: z.union([z.literal(''), z.string().trim().email('Please enter a valid email address.')]).optional(),
+    .superRefine((value, context) => {
+      if (!isValidE164Mobile(value)) context.addIssue({ code: 'custom', message: value ? mobileErrorFor(splitE164(value).callingCode) : MOBILE_ERROR });
+    }),
+  // Round 10: optional, but when filled it must look like name@gmail.com (lower-cased and trimmed as typed).
+  email: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || isValidEmail(value.toLowerCase()), { message: EMAIL_ERROR })
+    .optional(),
   travelDate: z.string().optional(),
   travellers: z
     .union([z.literal(''), z.coerce.number().int().min(1, 'Enter at least 1 traveller.').max(99, 'Enter at most 99 travellers.')])

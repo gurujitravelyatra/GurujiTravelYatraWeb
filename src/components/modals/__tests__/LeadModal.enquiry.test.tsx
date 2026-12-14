@@ -51,7 +51,7 @@ describe('LeadModal variant="enquiry"', () => {
     await user.click(screen.getByRole('button', { name: /Send my enquiry/ }));
 
     expect(await screen.findByText('Please enter your full name.')).toBeInTheDocument();
-    expect(screen.getByText('Please enter your mobile number.')).toBeInTheDocument();
+    expect(screen.getByText('Enter a valid 10-digit mobile number')).toBeInTheDocument();
     expect(submitLead).not.toHaveBeenCalled();
   });
 
@@ -65,7 +65,7 @@ describe('LeadModal variant="enquiry"', () => {
     await user.type(screen.getByLabelText('Mobile Number *'), '1234567890');
     await user.click(screen.getByRole('button', { name: /Send my enquiry/ }));
 
-    expect(await screen.findByText('Please enter a valid mobile number.')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a valid 10-digit mobile number')).toBeInTheDocument();
     expect(submitLead).not.toHaveBeenCalled();
   });
 
@@ -88,7 +88,7 @@ describe('LeadModal variant="enquiry"', () => {
     await user.type(screen.getByLabelText('Name *'), 'Asha Patel');
     await user.click(screen.getByRole('button', { name: /Send my enquiry/ }));
 
-    await screen.findByText('Please enter your mobile number.');
+    await screen.findByText('Enter a valid 10-digit mobile number');
     expect(screen.getByLabelText('Mobile Number *')).toHaveFocus();
   });
 
@@ -178,7 +178,7 @@ describe('LeadModal variant="enquiry"', () => {
     const banner = await screen.findByTestId('lead-form-error');
     expect(banner).toHaveTextContent('Visitor safe message.');
     expect(screen.getByLabelText('Name *')).toHaveValue('Asha Patel');
-    expect(screen.getByLabelText('Mobile Number *')).toHaveValue('9876543210');
+    expect(screen.getByLabelText('Mobile Number *')).toHaveValue('98765 43210');
     expect(screen.getByLabelText('City (Optional)')).toHaveValue('Ahmedabad');
   });
 
@@ -428,7 +428,7 @@ describe('LeadModal — final corrections', () => {
     await user.type(screen.getByLabelText('Mobile Number *'), '123');
     await user.click(screen.getByRole('button', { name: /Send my enquiry/ }));
 
-    await screen.findByText('Please enter a valid mobile number.');
+    await screen.findByText('Enter a valid 10-digit mobile number');
     const phoneBox = screen.getByLabelText('Mobile Number *').closest('div');
     expect(phoneBox).toHaveAttribute('data-invalid', 'true');
     expect(phoneBox).toHaveClass('data-[invalid=true]:border-enquiry-red');

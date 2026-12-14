@@ -95,7 +95,7 @@ describe('LeadModal — field-level 400s', () => {
 
     expect(await screen.findByText('Please keep this under 120 characters.')).toBeInTheDocument();
     expect(screen.getByLabelText('Name *')).toHaveValue('Asha Patel');
-    expect(screen.getByLabelText('Mobile Number *')).toHaveValue('9876543210');
+    expect(screen.getByLabelText('Mobile Number *')).toHaveValue('98765 43210');
     expect(screen.getByLabelText('City (Optional)')).toHaveValue('Ahmedabad');
   });
 

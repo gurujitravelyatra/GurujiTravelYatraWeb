@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type ClipboardEvent } from 'react';
 import { type Control, useController } from 'react-hook-form';
 
-import { CALLING_CODES, combinePhone, isValidLocalNumber, parsePhone } from '@/lib/calling-codes';
+import { CALLING_CODES } from '@/lib/calling-codes';
+import { INDIA_CODE, callingCodeFromText, caretAfterDigits, formatNational, nationalDigits, splitE164, toE164 } from '@/lib/phone';
 import { FIELD_PADDING_CLASS, joinClasses } from './Field';
 import type { LeadFormValues } from './lead-form-schema';
 
@@ -64,15 +65,48 @@ export function PhoneField({
   const {
     field: { ref: numberInputRef, onBlur, name: fieldName, value: fieldValue, onChange: fieldOnChange },
   } = useController({ control, name: 'mobile' });
-  const [{ callingCode, localNumber }, setParts] = useState(() => parsePhone(fieldValue));
+  // Round 10, section 8: national digits in state, shown formatted ("98765 43210" for +91), stored as E.164.
+  const [{ callingCode, digits }, setParts] = useState(() => splitE164(fieldValue ?? ''));
   const codeSelectId = `${id}-code`;
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const pendingCaret = useRef<number | null>(null);
+  const display = formatNational(digits, callingCode);
 
-  const update = (nextCode: string, nextNumber: string) => {
-    setParts({ callingCode: nextCode, localNumber: nextNumber });
-    fieldOnChange(combinePhone(nextCode, nextNumber));
+  // Put the caret back after the same digit it was after, so editing in the middle never jumps to the end.
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (pendingCaret.current === null || !input || document.activeElement !== input) return;
+    input.setSelectionRange(pendingCaret.current, pendingCaret.current);
+    pendingCaret.current = null;
+  }, [display]);
+
+  const update = (nextCode: string, nextDigits: string) => {
+    setParts({ callingCode: nextCode, digits: nextDigits });
+    fieldOnChange(toE164(nextCode, nextDigits));
   };
 
-  const looksIncomplete = localNumber.length > 0 && !isValidLocalNumber(callingCode, localNumber);
+  const maxDigits = callingCode === INDIA_CODE ? 10 : 15;
+  const onNumberChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const raw = event.target.value;
+    const caret = event.target.selectionStart ?? raw.length;
+    const typedDigits = raw.replace(/\D/g, '');
+    // Autofill or a pasted full number ("+91…", "0…", "91…") is cleaned up; plain typing just keeps the digits.
+    const pastedWhole = raw.includes('+') || typedDigits.length > maxDigits;
+    const next = pastedWhole ? nationalDigits(raw, callingCode) : typedDigits.slice(0, maxDigits);
+    const digitsBeforeCaret = pastedWhole ? next.length : Math.min(raw.slice(0, caret).replace(/\D/g, '').length, next.length);
+    pendingCaret.current = caretAfterDigits(formatNational(next, callingCode), digitsBeforeCaret);
+    update(callingCode, next);
+  };
+
+  const onNumberPaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const text = event.clipboardData.getData('text');
+    if (!text) return;
+    event.preventDefault();
+    const nextCode = callingCodeFromText(text) ?? callingCode;
+    const next = nationalDigits(text, nextCode);
+    pendingCaret.current = formatNational(next, nextCode).length;
+    update(nextCode, next);
+  };
 
   return (
     // `Field` normally puts its red keyboard-focus ring on the single input
@@ -89,7 +123,7 @@ export function PhoneField({
       // of its own to key a CSS selector off (only the inner `<input>`
       // does, which is a real form control), so a `data-invalid` attribute
       // carries the same signal for `Field`'s `data-[invalid=true]:` rule.
-      data-invalid={ariaInvalid || looksIncomplete || undefined}
+      data-invalid={ariaInvalid || undefined}
       className={joinClasses(
         'flex items-stretch overflow-hidden focus-within:border-enquiry-red focus-within:[box-shadow:var(--shadow-enquiry-focus)]',
         className
@@ -101,7 +135,7 @@ export function PhoneField({
       <select
         id={codeSelectId}
         value={callingCode}
-        onChange={(event) => update(event.target.value, localNumber)}
+        onChange={(event) => update(event.target.value, digits)}
         className="shrink-0 border-r border-enquiry-line bg-stone-50 py-enquiry-field-y pl-3 pr-1.5 text-13 leading-[19.5px] text-enquiry-ink focus-visible:bg-enquiry-red/10 focus-visible:outline-none"
       >
         {CALLING_CODES.map((entry) => (
@@ -111,18 +145,22 @@ export function PhoneField({
         ))}
       </select>
       <input
-        ref={numberInputRef}
+        ref={(element) => {
+          inputRef.current = element;
+          numberInputRef(element);
+        }}
         id={id}
         name={fieldName}
         type="tel"
-        inputMode="tel"
+        inputMode="numeric"
         autoComplete="tel-national"
-        placeholder="00000 00000"
-        value={localNumber}
-        aria-invalid={ariaInvalid || looksIncomplete}
+        placeholder={callingCode === INDIA_CODE ? '98765 43210' : 'Mobile number'}
+        value={display}
+        aria-invalid={ariaInvalid}
         aria-describedby={ariaDescribedBy}
         onBlur={onBlur}
-        onChange={(event) => update(callingCode, event.target.value.replace(/[^\d\s-]/g, ''))}
+        onChange={onNumberChange}
+        onPaste={onNumberPaste}
         className={`min-w-0 flex-1 bg-transparent ${FIELD_PADDING_CLASS} text-13 leading-[19.5px] text-enquiry-ink placeholder:text-enquiry-placeholder focus-visible:outline-none`}
       />
     </div>

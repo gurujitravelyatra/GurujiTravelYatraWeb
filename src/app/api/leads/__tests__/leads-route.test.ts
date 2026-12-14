@@ -64,7 +64,7 @@ function post(body: unknown): NextRequest {
  */
 const commonPayload = {
   name: 'Rahul Sharma',
-  mobile: '+91 98765 43210',
+  mobile: '+919876543210',
   email: 'rahul@example.com',
   interestedIn: 'Spiti Valley Circuit · 9 Nights / 10 Days',
   travelDate: '2026-10-12',
@@ -134,7 +134,7 @@ describe('POST /api/leads — maps onto CrmEnquiryRequest correctly', () => {
 
     expect(mockSubmitEnquiry.mock.calls[0][0]).toMatchObject({
       name: 'Rahul Sharma',
-      phone: '+91 98765 43210',
+      phone: '+919876543210',
       email: 'rahul@example.com',
     });
   });
@@ -412,7 +412,7 @@ describe('POST /api/leads — a CRM failure never costs the visitor their submis
     expect(logged).toContain('delivery-failed');
     expect(logged).toContain('ECONNREFUSED');
     // A failure line with no phone number in it is useless to whoever greps it.
-    expect(logged).toContain('+91 98765 43210');
+    expect(logged).toContain('+919876543210');
     // The token itself never leaves this request — it has no value to a
     // human reading the log, and it is attacker-supplied, unvalidated text.
     expect(logged).not.toContain('real-turnstile-response-token');
@@ -456,7 +456,7 @@ describe('POST /api/leads — a CRM failure never costs the visitor their submis
   it('does not repeat the visitor\'s details across log lines', async () => {
     await POST(post({ ...commonPayload, formType: 'enquiry' }));
 
-    const mobileMentions = loggedText().split('+91 98765 43210').length - 1;
+    const mobileMentions = loggedText().split('+919876543210').length - 1;
     expect(mobileMentions).toBe(1);
   });
 });
@@ -475,7 +475,7 @@ describe('POST /api/leads — the log is the only record of a lead the CRM did n
     // Everything a human would need to follow this lead up by hand.
     expect(logged).toContain('LEAD-SUBMISSION');
     expect(logged).toContain('Rahul Sharma');
-    expect(logged).toContain('+91 98765 43210');
+    expect(logged).toContain('+919876543210');
     expect(logged).toContain('rahul@example.com');
     expect(logged).toContain('Ahmedabad');
     expect(logged).toContain('Prefer a window seat.');
@@ -494,7 +494,7 @@ describe('POST /api/leads — the log is the only record of a lead the CRM did n
     expect(body.data.source).toBe('Enquire Now – Home');
     expect(mockSubmitEnquiry.mock.calls[0][0]).toMatchObject({
       name: 'Rahul Sharma',
-      phone: '+91 98765 43210',
+      phone: '+919876543210',
       travellers: 2,
     });
   });

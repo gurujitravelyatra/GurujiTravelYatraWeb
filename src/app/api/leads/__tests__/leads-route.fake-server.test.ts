@@ -62,7 +62,7 @@ function post(body: unknown): NextRequest {
 
 const commonPayload = {
   name: 'Rahul Sharma',
-  mobile: '+91 98765 43210',
+  mobile: '+919876543210',
   email: 'rahul@example.com',
   sourcePageUrl: 'https://gurujitravelyatra.com/tour-packages/spiti-valley-circuit',
   consent: true,
@@ -78,7 +78,7 @@ describe('POST /api/leads -> real submitEnquiry() -> a real (fake) CRM, end to e
     expect(body.data.received).toBe(true);
 
     expect(server.receivedEnquiries).toHaveLength(1);
-    expect(server.receivedEnquiries[0]).toMatchObject({ kind: 'ENQUIRY', name: 'Rahul Sharma', phone: '+91 98765 43210' });
+    expect(server.receivedEnquiries[0]).toMatchObject({ kind: 'ENQUIRY', name: 'Rahul Sharma', phone: '+919876543210' });
   });
 
   it('a brochure request maps to kind BROCHURE_REQUEST on the fake CRM', async () => {

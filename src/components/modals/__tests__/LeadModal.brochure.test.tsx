@@ -63,7 +63,7 @@ describe('LeadModal variant="brochure"', () => {
     await user.click(screen.getByRole('button', { name: /Get my brochure/ }));
 
     expect(await screen.findByText('Please enter your full name.')).toBeInTheDocument();
-    expect(screen.getByText('Please enter your mobile number.')).toBeInTheDocument();
+    expect(screen.getByText('Enter a valid 10-digit mobile number')).toBeInTheDocument();
     expect(submitLead).not.toHaveBeenCalled();
   });
 

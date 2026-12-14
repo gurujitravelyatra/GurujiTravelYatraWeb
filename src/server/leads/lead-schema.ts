@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { EMAIL_ERROR, INDIA_CODE, MOBILE_ERROR, isValidE164Mobile, isValidEmail, nationalDigits, normalizeEmail } from '@/lib/phone';
+
 /**
  * CRM-migration Step 5: inlined here, narrowed to exactly the four tags this
  * schema's own `leadSubmissionSchema` can ever produce. Used to be imported
@@ -73,8 +75,16 @@ const MAX_SLUG = 200;
 /** Cloudflare Turnstile response tokens run long; this is a safety cap, not a real-world limit. */
 const MAX_TURNSTILE_TOKEN = 4096;
 
-/** Mirrors `lead-form-schema.ts` exactly — the client blocks anything else. */
-const mobileRegex = /^[+]?[\d\s-]{10,15}$/;
+/**
+ * Round 10, section 8: the same mobile rule as the form (`src/lib/phone.ts`). A number without a "+" (an
+ * older page still open in a tab) is read as Indian; what reaches the CRM is always E.164.
+ */
+function toE164Mobile(value: string): string {
+  const compact = value.trim().replace(/[\s()-]/g, '');
+  if (compact.startsWith('+')) return compact;
+  const national = nationalDigits(compact, INDIA_CODE);
+  return national ? `${INDIA_CODE}${national}` : '';
+}
 
 /** `''` is what an untouched RHF text input submits; treat it as "not provided". */
 const optionalText = (max: number) =>
@@ -100,11 +110,16 @@ const commonFields = {
   mobile: z
     .string()
     .trim()
-    .min(1, 'Please enter your mobile number.')
-    .regex(mobileRegex, 'Please enter a valid mobile number.'),
+    .min(1, MOBILE_ERROR)
+    .max(32, MOBILE_ERROR)
+    .transform(toE164Mobile)
+    .refine(isValidE164Mobile, { message: MOBILE_ERROR }),
   email: z
-    .union([z.literal(''), z.string().trim().max(MAX_EMAIL).email('Please enter a valid email address.')])
+    .string()
+    .max(MAX_EMAIL)
     .optional()
+    .transform((value) => (value === undefined ? undefined : normalizeEmail(value)))
+    .refine((value) => value === undefined || value === '' || isValidEmail(value), { message: EMAIL_ERROR })
     .transform((value) => (value === '' ? undefined : value)),
   /**
    * Display string resolved from page context, e.g.

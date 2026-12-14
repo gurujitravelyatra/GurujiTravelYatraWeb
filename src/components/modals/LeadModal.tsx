@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useForm, type UseFormReturn } from 'react-hook-form';
+import { useForm, type UseFormRegisterReturn, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Check, Loader2, Send, X } from 'lucide-react';
@@ -102,6 +102,50 @@ const COPY: Record<LeadModalVariant, { title: string; description: string; cta: 
     ctxLabel: 'Brochure for',
   },
 };
+
+/**
+ * Round 10, section 8: the email box lower-cases and drops spaces as the visitor types (keeping the caret in
+ * place), with `type="email"`, `autocomplete="email"` and no auto-capitalisation.
+ */
+function EmailInput({ className, invalid, registration }: { className: string; invalid: boolean; registration: UseFormRegisterReturn<'email'> }) {
+  return (
+    <input
+      id="lead-email"
+      type="email"
+      autoComplete="email"
+      autoCapitalize="off"
+      autoCorrect="off"
+      spellCheck={false}
+      inputMode="email"
+      className={className}
+      aria-invalid={invalid}
+      {...registration}
+      onChange={(event) => {
+        const input = event.target;
+        const raw = input.value;
+        const next = raw.toLowerCase().replace(/\s+/g, '');
+        if (next !== raw) {
+          let caret: number | null = null;
+          try {
+            caret = input.selectionStart;
+          } catch {
+            caret = null;
+          }
+          const removedBefore = caret === null ? 0 : raw.slice(0, caret).length - raw.slice(0, caret).replace(/\s+/g, '').length;
+          input.value = next;
+          if (caret !== null) {
+            try {
+              input.setSelectionRange(caret - removedBefore, caret - removedBefore);
+            } catch {
+              // type="email" inputs do not support selection in some browsers; the value is still right.
+            }
+          }
+        }
+        return registration.onChange(event);
+      }}
+    />
+  );
+}
 
 /** Inert stub for the brochure done-step's download button — see TODO(brochure-unlock) below. */
 function noop() {}
@@ -208,7 +252,17 @@ export function LeadModal({
   const form = useForm<LeadFormValues>({
     resolver: zodResolver(leadFormSchema),
     defaultValues: leadFormDefaultValues,
+    // Round 10, section 8: a field shows its error when the visitor leaves it (and on submit), then updates as they fix it.
+    mode: 'onTouched',
   });
+
+  // Round 10: on a submit with errors, bring the first one into view (RHF has already focused it).
+  const scrollToFirstError = React.useCallback(() => {
+    requestAnimationFrame(() => {
+      const first = document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]');
+      if (typeof first?.scrollIntoView === 'function') first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+  }, []);
 
   // Reset the STEP machine (never the entered field values) each time the
   // modal transitions from closed to freshly open, so a previous session's
@@ -357,7 +411,7 @@ export function LeadModal({
           // called from inside `runSubmit`'s event-handler body — never
           // during render.
           // eslint-disable-next-line react-hooks/refs
-          onSubmit={form.handleSubmit(runSubmit)}
+          onSubmit={form.handleSubmit(runSubmit, scrollToFirstError)}
           onClose={onClose}
         />
       )}
@@ -544,14 +598,7 @@ function FormStep({
                 <PhoneField control={control} id="lead-mobile" aria-invalid={!!errors.mobile} />
               </Field>
               <Field label="Email" optional htmlFor="lead-email" error={errors.email?.message}>
-                <input
-                  id="lead-email"
-                  type="email"
-                  autoComplete="email"
-                  className={FIELD_INPUT_CLASS}
-                  aria-invalid={!!errors.email}
-                  {...register('email')}
-                />
+                <EmailInput className={FIELD_INPUT_CLASS} invalid={!!errors.email} registration={register('email')} />
               </Field>
             </div>
 
