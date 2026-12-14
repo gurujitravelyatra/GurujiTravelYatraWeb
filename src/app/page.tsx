@@ -1,4 +1,6 @@
 import { getPlaces, getSite, getTours } from '@/server/crm/client';
+import { loadUpcomingDepartures } from '@/server/departures/load-departures';
+import { UpcomingDeparturesSection } from '@/components/departures/UpcomingDeparturesSection';
 import { toSiteStatsSummary } from '@/lib/site-stats';
 import { resolveSiteContact } from '@/lib/site-contact';
 import { destinationSuggestionsFrom } from '@/lib/trip-finder-prefill';
@@ -93,7 +95,7 @@ const TOUR_ROW_CAP = 12;
 const POPULAR_TOURS_OVERFETCH = TOUR_ROW_CAP * 2;
 
 export default async function HomePage() {
-  const [site, places, domesticPageTours, internationalTours, reviews] = await Promise.all([
+  const [site, places, domesticPageTours, internationalTours, reviews, upcoming] = await Promise.all([
     getSite(),
     getPlaces(),
     getTours({ pageSize: POPULAR_TOURS_OVERFETCH }),
@@ -105,6 +107,8 @@ export default async function HomePage() {
     getTours({ category: 'International', pageSize: TOUR_ROW_CAP + 1 }),
     // Round 5, Part 6: empty in production until the owner picks a review source — the section is then not rendered at all.
     getReviews(),
+    // Round 10: never throws (a CRM failure reads as "no departures" and the section hides).
+    loadUpcomingDepartures(),
   ]);
 
   const contact = resolveSiteContact(site.settings);
@@ -154,6 +158,8 @@ export default async function HomePage() {
       )}
       <TripFinderBar destinationSuggestions={destinationSuggestions} />
       <PopularDestinationsSection tours={popularTours} hasMore={hasMorePopularTours} />
+      {/* Round 10: upcoming departures by month; hidden when there are none or the CRM is down. */}
+      {upcoming.departures.length > 0 && <UpcomingDeparturesSection months={upcoming.months} />}
       <DestinationsRail tours={internationalTours.tours.slice(0, TOUR_ROW_CAP)} hasMore={hasMoreInternationalTours} />
       <JourneyVideoBlock profileVideoUrl={contact.profileVideoUrl} />
       {/*

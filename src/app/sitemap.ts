@@ -21,6 +21,7 @@ const STATIC_ROUTES = [
   '',
   '/tour-packages',
   '/group-tours',
+  '/departures',
   '/customize-tours',
   '/about-us',
   '/reviews',

@@ -376,6 +376,9 @@ export async function getTourBySlug(slug: string): Promise<TourBySlugResult> {
   }
 }
 
+/** Round 10: departures change often (seats), but never need re-reading more than every 5 minutes. */
+export const DEPARTURES_REVALIDATE_S = 300;
+
 export interface DeparturesParams {
   month?: string;
   q?: string;
@@ -403,7 +406,13 @@ const EMPTY_SITE_RESPONSE: CrmSiteResponse = {
 export async function getDepartures(params: DeparturesParams = {}): Promise<CrmDeparturesResponse> {
   const path = 'GET /public/departures';
   return withBuildPhaseFallback(path, { departures: [], months: [] }, async () => {
-    const body = await fetchCrm<unknown>({ path: '/public/departures', query: { ...params }, tags: ['crm:departures'] });
+    // Round 10: departures are re-read at most every 5 minutes (and on the CRM's revalidate hook).
+    const body = await fetchCrm<unknown>({
+      path: '/public/departures',
+      query: { ...params },
+      tags: ['crm:departures'],
+      revalidate: DEPARTURES_REVALIDATE_S,
+    });
     const raw = (body ?? {}) as Record<string, unknown>;
     const { parsed: departures } = parseArrayLeniently(
       path,

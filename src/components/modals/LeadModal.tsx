@@ -228,6 +228,12 @@ export function LeadModal({
 
   const { setError } = form;
 
+  // Round 10: an enquiry about one departure date starts with that date in Travel Date (the visitor can still change it).
+  const presetDate = open && details?.formType === 'group-tour-reservation' ? details.batchDate : undefined;
+  React.useEffect(() => {
+    if (presetDate && /^\d{4}-\d{2}-\d{2}$/.test(presetDate)) form.setValue('travelDate', presetDate);
+  }, [presetDate, form]);
+
   const showToast = React.useCallback(() => {
     setToastVisible(true);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);

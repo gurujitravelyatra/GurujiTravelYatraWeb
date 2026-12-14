@@ -142,6 +142,8 @@ export interface CrmTourDeparture {
   price: CrmMoney | null;
   seatsLeft: number;
   soldOut: boolean;
+  /** Round 10: the CRM's note for this date; `''` when none. */
+  note?: string;
 }
 
 export interface CrmTourDetail extends CrmTourCard {
@@ -169,6 +171,8 @@ export interface CrmTourRedirect {
 
 export interface CrmDeparturesTourCard extends CrmTourCard {
   departureDate: string;
+  /** Round 10: the CRM's note for this date; `''` when none. */
+  note?: string;
 }
 
 export interface CrmDeparturesResponse {

@@ -134,13 +134,15 @@ describe('tour page layout (round 7)', () => {
   it('Round 8: the route strip is the CRM route field only, under the header and above the mini navbar', async () => {
     const html = await renderTour(FULL);
     const strip = html.slice(html.indexOf('data-testid="tour-route"'), html.indexOf('</ol>', html.indexOf('data-testid="tour-route"')));
-    expect([...strip.matchAll(/<span class="whitespace-nowrap[^"]*">([^<]+)<\/span>/g)].map((match) => match[1])).toEqual(['Ahmedabad', 'Srinagar', 'Pahalgam']);
+    // Round 10: each stop's chip text, without the Start/End label above it.
+    const chips = [...strip.matchAll(/data-testid="route-stop">([\s\S]*?)<\/li>/g)].map(([, stop]) => stop.replace(/<[^>]+>/g, ' ').replace(/\b(Start|End|Stop)\b|:/g, '').replace(/\s+/g, ' ').trim());
+    expect(chips).toEqual(['Ahmedabad', 'Srinagar 3N', 'Pahalgam 2N']);
     // The tour's places (Jammu, Srinagar) are NOT used for the strip.
     expect(strip).not.toContain('Jammu');
     expect(html.indexOf('data-testid="tour-header"')).toBeLessThan(html.indexOf('data-testid="tour-route"'));
     expect(html.indexOf('data-testid="tour-route"')).toBeLessThan(html.indexOf('data-testid="tour-section-nav"'));
-    // A route of one stop, or none (CRM not deployed), hides the strip.
-    expect(await renderTour({ ...FULL, route: [{ place: 'Srinagar', nights: 3 }] })).not.toContain('data-testid="tour-route"');
+    // Round 10: only an empty route (CRM not deployed / not set) hides the strip.
+    expect(await renderTour({ ...FULL, route: [] })).not.toContain('data-testid="tour-route"');
   });
 
   it('Round 8: the itinerary has two columns with the price card, sticky inside the itinerary section only', async () => {

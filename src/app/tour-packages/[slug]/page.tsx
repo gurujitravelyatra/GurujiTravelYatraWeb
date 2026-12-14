@@ -19,6 +19,7 @@ import { DeparturesSection, InclusionsSection, OverviewSection, PolicySection } 
 import { Reveal } from '@/components/home/Reveal';
 import { FaresSection } from '@/components/tour-detail/FaresSection';
 import { AutoEnquiryPrompt } from '@/components/tour-detail/AutoEnquiryPrompt';
+import { todayInIndia, tourDepartureRows } from '@/lib/departures';
 
 /** Scroll margin for a section the mini navbar links to: clears the floating navbar and the mini navbar. */
 const SECTION_SCROLL = 'scroll-mt-[150px] sm:scroll-mt-[156px]';
@@ -89,6 +90,8 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
   const photos = tourPhotos(tour);
   const route = routeStops(tour.route);
   const tiers = fareTiers(tour.pricingOptions);
+  // Round 10: this tour's upcoming dates (any category), past dates dropped.
+  const departureRows = tourDepartureRows(tour.departures, tour.price, todayInIndia());
   const hasOverview = Boolean(tour.description.trim()) || tour.highlights.length > 0;
   const hasInclusions = tour.inclusions.length > 0 || tour.exclusions.length > 0;
   // Round 7, Part C: the mini navbar links only to sections this tour has, in page order. "Contact" is the
@@ -97,6 +100,7 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
     ...(hasOverview ? [{ id: 'overview', label: 'Overview' }] : []),
     ...(tour.itinerary.length > 0 ? [{ id: 'itinerary', label: 'Itinerary' }] : []),
     ...(hasInclusions ? [{ id: 'inclusions', label: 'Inclusions & Exclusions' }] : []),
+    ...(departureRows.length > 0 ? [{ id: 'departures', label: 'Departures' }] : []),
     ...(tiers.length > 0 ? [{ id: 'fares', label: 'Fares' }] : []),
     { id: 'contact', label: 'Contact' },
   ];
@@ -195,14 +199,6 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
             </section>
           )}
 
-          {/* User decision (2026-11-14, Trip Finder business rules, item 1): only Group tours have fixed departures/seats to show here. */}
-          {tour.category === 'Group' && tour.departures.length > 0 && (
-            <section aria-labelledby="departures-heading">
-              <Reveal>
-                <DeparturesSection departures={tour.departures} headingId="departures-heading" />
-              </Reveal>
-            </section>
-          )}
 
           {tour.cancellationPolicy.trim() && (
             <section aria-labelledby="policy-heading">
@@ -216,6 +212,15 @@ export default async function PackageDetailPage({ params, searchParams }: Packag
             <section id="inclusions" aria-labelledby="inclusions-heading" className={SECTION_SCROLL}>
               <Reveal>
                 <InclusionsSection inclusions={tour.inclusions} exclusions={tour.exclusions} priceLabel={formatCrmPrice(tour.price) ?? null} headingId="inclusions-heading" />
+              </Reveal>
+            </section>
+          )}
+
+          {/* Round 10: the tour's upcoming dates sit right above the fares (every category; the departures cards link here). */}
+          {departureRows.length > 0 && (
+            <section id="departures" aria-labelledby="departures-heading" className={SECTION_SCROLL}>
+              <Reveal>
+                <DeparturesSection rows={departureRows} tourName={tour.name} tourSlug={tour.slug} headingId="departures-heading" />
               </Reveal>
             </section>
           )}

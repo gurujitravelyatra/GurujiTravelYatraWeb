@@ -166,6 +166,8 @@ const crmTourDepartureSchema = z.object({
   price: crmMoneySchema.nullable(),
   seatsLeft: z.number(),
   soldOut: z.boolean(),
+  // Round 10: the CRM's per-date note ("ONE WAY TRAIN 3AC + RETURN FLIGHT"); null/missing → ''.
+  note: nullableText(),
 });
 
 export const crmTourDetailSchema = crmTourCardSchema
@@ -200,7 +202,7 @@ export const crmTourRedirectSchema = z.object({ redirectTo: z.string() });
 /** `GET /public/tours/:slug` — a found tour OR a redirect body, never neither. */
 export const crmTourBySlugResponseSchema = z.union([crmTourDetailSchema, crmTourRedirectSchema]);
 
-export const crmDeparturesTourCardSchema = crmTourCardSchema.extend({ departureDate: z.string() });
+export const crmDeparturesTourCardSchema = crmTourCardSchema.extend({ departureDate: z.string(), note: nullableText() });
 
 export const crmDeparturesResponseSchema = z.object({
   departures: nullableArray(crmDeparturesTourCardSchema),

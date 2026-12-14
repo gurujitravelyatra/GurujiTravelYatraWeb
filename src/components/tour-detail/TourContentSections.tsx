@@ -1,8 +1,9 @@
 import { Check, X } from 'lucide-react';
 
-import type { CrmTourDeparture, CrmTourDetail } from '@/server/crm/types';
+import type { CrmTourDetail } from '@/server/crm/types';
 import { formatCrmPrice } from '@/lib/rupees';
-import { formatDepartureDate } from '@/components/home/PopularDestinationCard';
+import { longDate, type TourDepartureRow } from '@/lib/departures';
+import { DepartureEnquireButton, SeatStatusPill } from '@/components/departures/DepartureBits';
 
 import { Accent, SectionHeading, WHITE_CARD } from './SectionHeading';
 
@@ -44,28 +45,59 @@ export function OverviewSection({ tour, headingId }: { tour: Pick<CrmTourDetail,
   );
 }
 
-export function DeparturesSection({ departures, headingId }: { departures: CrmTourDeparture[]; headingId: string }) {
+/**
+ * Round 10, section 2: this tour's upcoming dates, above the fares. Each
+ * row: the date (→ return date when the CRM has one), the price only when it
+ * differs from the tour price, the CRM note, "Few seats left" / "Sold out",
+ * and "Enquire" (the popup opens with the tour and the date filled in; no
+ * button on a sold-out date).
+ */
+export function DeparturesSection({ rows, tourName, tourSlug, headingId }: { rows: TourDepartureRow[]; tourName: string; tourSlug: string; headingId: string }) {
   return (
     <>
       <SectionHeading
         id={headingId}
-        eyebrow="Group departures"
+        eyebrow="Fixed dates"
         title={
           <>
             Upcoming <Accent>departures</Accent>
           </>
         }
       />
-      <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {departures.map((departure) => (
-          <li key={departure.date} className="rounded-2xl border border-stone-200 bg-white p-5 transition-all duration-200 hover:border-stone-300 hover:shadow-tour-card-hover">
-            <p className="text-base font-bold text-redux-ink">{formatDepartureDate(departure.date)}</p>
-            <p className={`mt-1 text-sm font-semibold ${departure.soldOut ? 'text-redux-ink-mute' : 'text-redux-crimson'}`}>
-              {departure.soldOut ? 'Sold out' : `${departure.seatsLeft} seats left`}
-            </p>
-            {departure.price && <p className="mt-2 text-sm text-redux-ink-soft">{formatCrmPrice(departure.price)}</p>}
-          </li>
-        ))}
+      <ul className="mt-8 grid gap-3 md:grid-cols-2" data-testid="tour-departures">
+        {rows.map((row) => {
+          const soldOut = row.status === 'sold-out';
+          return (
+            <li
+              key={row.date}
+              data-testid="tour-departure"
+              data-sold-out={soldOut ? '' : undefined}
+              className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 ${soldOut ? 'opacity-60' : 'transition-all duration-200 hover:border-stone-300 hover:shadow-tour-card-hover'}`}
+            >
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-bold text-redux-ink">
+                  {longDate(row.date)}
+                  {row.returnDate && (
+                    <>
+                      <span aria-hidden="true" className="px-1.5 text-redux-ink-mute">→</span>
+                      <span className="sr-only"> to </span>
+                      {longDate(row.returnDate)}
+                    </>
+                  )}
+                </p>
+                {(row.price || row.note) && (
+                  <p className="mt-1 text-sm text-redux-ink-soft">
+                    {row.price && <span className="font-bold text-redux-crimson">{formatCrmPrice(row.price)} / person</span>}
+                    {row.price && row.note && <span aria-hidden="true"> · </span>}
+                    {row.note}
+                  </p>
+                )}
+                <SeatStatusPill status={row.status} className="mt-2" />
+              </div>
+              {!soldOut && <DepartureEnquireButton tourName={tourName} tourSlug={tourSlug} date={row.date} />}
+            </li>
+          );
+        })}
       </ul>
     </>
   );

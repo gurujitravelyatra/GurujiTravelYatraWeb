@@ -1,5 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
+const mockOpenDepartureEnquiry = jest.fn();
+jest.mock('@/components/modals/modal-context', () => ({ useModal: () => ({ openDepartureEnquiry: mockOpenDepartureEnquiry }) }));
+
 import { ItineraryAccordion } from '../ItineraryAccordion';
 import { DeparturesSection, InclusionsSection, OverviewSection } from '../TourContentSections';
 
@@ -119,9 +122,27 @@ describe('content sections', () => {
     expect(within(screen.getByRole('list', { name: 'Highlights' })).getByText('Lake view')).toBeInTheDocument();
   });
 
-  it('departures show a readable date and seats', () => {
-    render(<DeparturesSection departures={[{ date: '2026-07-10', returnDate: null, price: null, seatsLeft: 4, soldOut: false }]} headingId="d" />);
-    expect(screen.getByText('10 Jul 2026')).toBeInTheDocument();
-    expect(screen.getByText('4 seats left')).toBeInTheDocument();
+  it('departures list each date with return date, differing price, note and status; Enquire opens the popup with the date', () => {
+    render(
+      <DeparturesSection
+        tourName="Kashmir Tour"
+        tourSlug="kashmir"
+        headingId="d"
+        rows={[
+          { date: '2026-12-17', returnDate: '2026-12-24', price: { amount: 15000, currency: 'INR' }, note: 'Train both ways', status: 'few', seatsLeft: 3 },
+          { date: '2026-12-20', returnDate: null, price: null, note: '', status: 'sold-out', seatsLeft: 0 },
+        ]}
+      />
+    );
+    const rows = screen.getAllByTestId('tour-departure');
+    expect(rows[0]).toHaveTextContent('Thu, 17 Dec 2026');
+    expect(rows[0]).toHaveTextContent('Thu, 24 Dec 2026');
+    expect(rows[0]).toHaveTextContent('₹15,000 / person');
+    expect(rows[0]).toHaveTextContent('Train both ways');
+    expect(rows[0]).toHaveTextContent('Few seats left');
+    expect(rows[1]).toHaveTextContent('Sold out');
+    expect(within(rows[1]).queryByRole('button')).toBeNull();
+    fireEvent.click(within(rows[0]).getByRole('button', { name: 'Enquire about Kashmir Tour on 17 Dec 2026' }));
+    expect(mockOpenDepartureEnquiry).toHaveBeenCalledWith({ tourName: 'Kashmir Tour', tourSlug: 'kashmir', date: '2026-12-17', dateLabel: '17 Dec 2026' });
   });
 });

@@ -64,6 +64,16 @@ export interface GroupReservationContext {
   tourSlug?: string;
 }
 
+/** Round 10: "Enquire" on a departure date (home, /departures, the tour page). */
+export interface DepartureEnquiryContext {
+  tourName: string;
+  tourSlug: string;
+  /** The CRM's `YYYY-MM-DD`. */
+  date: string;
+  /** "17 Dec 2026", for the chip. */
+  dateLabel: string;
+}
+
 interface ModalContextApi {
   modal: OpenModalState | null;
   openEnquiry: (context?: ModalContext) => void;
@@ -75,6 +85,7 @@ interface ModalContextApi {
    * which previously reached no payload at all.
    */
   openGroupReservation: (departure: GroupReservationContext) => void;
+  openDepartureEnquiry: (departure: DepartureEnquiryContext) => void;
   /**
    * "Get My Custom Quote". Same modal, same chip, but the trip itself now
    * travels with it instead of being flattened to a route string and dropped.
@@ -129,6 +140,13 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
           'enquiry',
           { label: 'Group Tour', value: departureName },
           { formType: 'group-tour-reservation', batchDate, departureName, tourSlug }
+        ),
+      // Round 10: the chip names the tour AND the date; the date also fills the form's Travel Date and is sent as the departure date.
+      openDepartureEnquiry: ({ tourName, tourSlug, date, dateLabel }) =>
+        openModal(
+          'enquiry',
+          { label: 'Departure', value: `${tourName} · ${dateLabel}`, tourSlug },
+          { formType: 'group-tour-reservation', batchDate: date, departureName: tourName, tourSlug }
         ),
       openCustomTrip: ({ stops, travelStyle, travelMonth, adults, childrenCount, notes }) =>
         openModal(
