@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import {
-  Archivo,
-  Caveat,
-  Google_Sans,
-  Noto_Serif_Devanagari,
-  Permanent_Marker,
-  Playfair_Display,
-  Plus_Jakarta_Sans,
-} from 'next/font/google';
+import { preload } from 'react-dom';
+import './fonts.css';
 import './globals.css';
+
+/**
+ * Round 10: fonts are self-hosted (src/app/fonts.css + public/fonts), generated from what next/font/google
+ * produced, because Railway's builder could not reach Google Fonts. The notes below describe each family's
+ * choice; the families, weights, subsets and fallbacks are unchanged.
+ */
+const PRELOADED_FONT_FILES = ["75affa71d1e2f6a7-s.p.17-aodiw50953.woff2","a85fe84266768609-s.p.0h6ig86gwutp4.woff2","612bd71aa396cae6-s.p.0y-3ea_6ee5g5.woff2","70e3db2de7f94926-s.p.39pl-v7c3qrze.woff2","2a65768255d6b625-s.p.3u4lli0-axodc.woff2","fba5a26ea33df6a3-s.p.18rizl4rsrl42.woff2","47d6d6c1e6da10b8.p.1e_pik6192kxu.woff2"] as const;
 
 import { ModalProvider } from '@/components/modals/modal-context';
 import { ModalHost } from '@/components/modals/ModalHost';
@@ -27,19 +27,7 @@ import { toSiteStatsSummary } from '@/lib/site-stats';
  * fonts.googleapis.com used by the prototype is intentionally NOT ported
  * (avoids a render-blocking third-party request and a FOUT).
  */
-const archivo = Archivo({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-archivo',
-  display: 'swap',
-});
 
-const caveat = Caveat({
-  subsets: ['latin'],
-  weight: ['600', '700'],
-  variable: '--font-caveat',
-  display: 'swap',
-});
 
 /**
  * Design review 2026-11-01 — footer wordmark ("Guruji") only, per
@@ -52,12 +40,6 @@ const caveat = Caveat({
  * License 1.1 (free, including commercial use) — see
  * https://fonts.google.com/specimen/Permanent+Marker/license.
  */
-const permanentMarker = Permanent_Marker({
-  subsets: ['latin'],
-  weight: ['400'],
-  variable: '--font-permanent-marker',
-  display: 'swap',
-});
 
 /**
  * Design review 2026-11-14 ("Redux" home-page/header/footer redesign) —
@@ -69,13 +51,6 @@ const permanentMarker = Permanent_Marker({
  * font instance just to omit one unused italic cut. License: SIL Open Font
  * License 1.1 (free, including commercial use).
  */
-const playfairDisplay = Playfair_Display({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  style: ['normal', 'italic'],
-  variable: '--font-playfair-display',
-  display: 'swap',
-});
 
 /**
  * Round 3 (2026-11-17), Part 5 — the home hero's decorative background word
@@ -90,21 +65,8 @@ const playfairDisplay = Playfair_Display({
  * are compared in design-review/round3/yatra-font-options/. Swapping is this
  * one declaration plus the variable name in `Hero.tsx`.
  */
-const notoSerifDevanagari = Noto_Serif_Devanagari({
-  subsets: ['devanagari'],
-  weight: ['700'],
-  variable: '--font-noto-serif-devanagari',
-  display: 'swap',
-  preload: false,
-});
 
 /** License: SIL Open Font License 1.1 (free, including commercial use). */
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-plus-jakarta-sans',
-  display: 'swap',
-});
 
 /**
  * Round 5 (2026-11-21), Part 1 — the "marketing" font is Google Sans (the
@@ -119,12 +81,6 @@ const plusJakartaSans = Plus_Jakarta_Sans({
  * that one small file is fetched only on pages that show a price.
  * Replaces Round 4's Outfit (and its Poppins / Sora candidates).
  */
-const googleSans = Google_Sans({
-  subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-google-sans',
-  display: 'swap',
-});
 
 /**
  * Base origin every relative URL in a `metadata` export resolves against —
@@ -179,11 +135,11 @@ export default async function RootLayout({
   const site = await getSite();
   const happyTravellersLabel = toSiteStatsSummary(site.settings).happyTravellers ?? null;
 
+  // Round 10: the self-hosted font files next/font used to preload (latin, most-used weights).
+  for (const file of PRELOADED_FONT_FILES) preload(`/fonts/${file}`, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
+
   return (
-    <html
-      lang="en"
-      className={`${archivo.variable} ${caveat.variable} ${permanentMarker.variable} ${playfairDisplay.variable} ${plusJakartaSans.variable} ${notoSerifDevanagari.variable} ${googleSans.variable}`}
-    >
+    <html lang="en">
       <body>
         {/*
           Mounted once at the root (tech spec §4.3): any Server Component
