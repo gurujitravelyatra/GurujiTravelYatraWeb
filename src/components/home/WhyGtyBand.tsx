@@ -2,7 +2,7 @@
 
 import { type ReactNode, useRef } from 'react';
 
-import { Award, Headset, MapPin, ShieldCheck, Soup, Users } from 'lucide-react';
+import { Award, Headset, MapPin, ShieldCheck, Soup, Star, User } from 'lucide-react';
 
 import type { SiteStatsSummary } from '@/lib/site-stats';
 import { CountUpStat, useCountUpTrigger } from './CountUpStat';
@@ -73,30 +73,24 @@ function buildPillars(yearsExperience: string | undefined) {
   ];
 }
 
-/** Faint mountain silhouette along the stats band's bottom edge — matches the brief's own SVG. */
-function StatsMountainBand() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 1200 120"
-      preserveAspectRatio="none"
-      className="pointer-events-none absolute -bottom-2 left-0 w-full text-white/10"
-    >
-      <path d="M0 120L180 40l160 60 200-80 220 70 240-60 200 50v40H0z" fill="currentColor" />
-    </svg>
-  );
-}
+/** Count length of the "journey so far" figures, from the reference (framer-motion animate, 1.8s ease-out). */
+const JOURNEY_COUNT_S = 1.8;
 
 const STATS_ICONS: Record<'happyTravellers' | 'destinations' | 'yearsExperience', ReactNode> = {
-  happyTravellers: <Users size={20} aria-hidden="true" />,
+  happyTravellers: <User size={20} aria-hidden="true" />,
   destinations: <MapPin size={20} aria-hidden="true" />,
-  yearsExperience: <Award size={20} aria-hidden="true" />,
+  yearsExperience: <Star size={20} aria-hidden="true" />,
 };
+
+/** Desktop columns follow the number of CRM figures shown, so one or two figures stay centred. */
+const STATS_GRID_COLS: Record<number, string> = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' };
 
 interface StatEntry {
   key: 'happyTravellers' | 'destinations' | 'yearsExperience';
   icon: ReactNode;
   label: string;
+  /** Fixed site copy under the label (not CRM data, not editable). */
+  note: string;
   value: string | undefined;
 }
 
@@ -109,9 +103,9 @@ export function WhyGtyBand({ stats }: WhyGtyBandProps) {
   const statsInView = useCountUpTrigger(statsRef);
 
   const allStats: StatEntry[] = [
-    { key: 'happyTravellers', icon: STATS_ICONS.happyTravellers, label: 'Happy Travellers', value: stats.happyTravellers },
-    { key: 'destinations', icon: STATS_ICONS.destinations, label: 'Destinations', value: stats.destinations },
-    { key: 'yearsExperience', icon: STATS_ICONS.yearsExperience, label: 'Years of Experience', value: stats.yearsExperience },
+    { key: 'happyTravellers', icon: STATS_ICONS.happyTravellers, label: 'Happy Travellers', note: 'and counting', value: stats.happyTravellers },
+    { key: 'destinations', icon: STATS_ICONS.destinations, label: 'Destinations', note: 'across India & beyond', value: stats.destinations },
+    { key: 'yearsExperience', icon: STATS_ICONS.yearsExperience, label: 'Years of Experience', note: 'of trusted yatras', value: stats.yearsExperience },
   ];
   const statCards = allStats.filter((stat) => stat.value !== undefined && stat.value !== '');
 
@@ -137,34 +131,68 @@ export function WhyGtyBand({ stats }: WhyGtyBandProps) {
       />
 
       {statCards.length > 0 && (
-        <Reveal delay={0.1} className="mx-auto mt-12 max-w-[1320px]">
+        <Reveal delay={0.1} className="mx-auto mt-14 max-w-[1320px]">
+          {/* Task 2 (2026-12-16): "The journey so far" card, copied from the reference home page's stats card. Figures come from the CRM. */}
           <div
             ref={statsRef}
             role="group"
             aria-label="Guruji Travel Yatra in numbers"
             aria-describedby={stats.showFiguresNote ? PLACEHOLDER_NOTE_ID : undefined}
-            className="relative overflow-hidden rounded-[2rem] bg-gradient-to-r from-redux-crimson-deep via-redux-crimson-dark to-redux-crimson px-7 py-10 sm:px-12"
+            data-testid="why-gty-stats"
+            className="relative overflow-hidden rounded-[2rem] border border-stone-200/80 bg-gradient-to-b from-redux-cream to-white px-7 py-12 font-redux-sans text-redux-ink sm:px-12 sm:py-14"
           >
-            <StatsMountainBand />
-            <div className="relative grid gap-8 sm:grid-cols-3">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 whitespace-nowrap font-redux-sans text-[10px] font-bold uppercase tracking-[0.35em] text-redux-ink-mute"
+            >
+              The journey so far
+            </span>
+            {statCards.length > 1 && (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 600 24"
+                preserveAspectRatio="none"
+                fill="none"
+                className="pointer-events-none absolute left-[16%] right-[16%] top-[74px] hidden h-6 w-[68%] text-redux-crimson/40 sm:block"
+              >
+                <path d="M0 12C100 -2 200 26 300 12S500 -2 600 12" stroke="currentColor" strokeWidth="2" strokeDasharray="2 8" strokeLinecap="round" />
+              </svg>
+            )}
+            {statCards.length > 1 && (
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-[34px] top-24 w-px border-l-2 border-dashed border-redux-crimson/25 sm:hidden" />
+            )}
+            <div className={`relative mt-4 grid gap-10 sm:gap-6 ${STATS_GRID_COLS[statCards.length]}`}>
               {statCards.map((stat, index) => (
-                <div key={stat.key} className="flex items-center gap-4">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-white">{stat.icon}</span>
-                  <div>
-                    {/* Round 5, Part 1b: number (bold) and label in the marketing font (Google Sans); the label keeps its size, case and tracking. */}
-                    <p className="font-marketing text-3xl font-bold leading-none tabular-nums text-white sm:text-4xl">
-                      <CountUpStat value={stat.value as string} stagger={index * 0.12} start={statsInView} suffixClassName="text-red-200" />
+                <div
+                  key={stat.key}
+                  data-testid={`why-gty-stat-${stat.key}`}
+                  className="group relative flex gap-5 sm:flex-col sm:items-center sm:gap-0 sm:text-center"
+                >
+                  <span className="relative z-10 grid h-14 w-14 shrink-0 place-items-center rounded-full border border-redux-crimson/20 bg-white text-redux-crimson shadow-[0_10px_25px_-12px_rgba(220,38,38,0.6)] transition-all duration-500 group-hover:-translate-y-1 group-hover:bg-redux-crimson group-hover:text-white">
+                    <span aria-hidden="true" className="absolute inset-0 animate-redux-pulse-ring rounded-full border border-redux-crimson/30 motion-reduce:animate-none" />
+                    {stat.icon}
+                  </span>
+                  <div className="sm:mt-6">
+                    <p className="font-redux-display text-5xl font-medium leading-none tracking-tight text-redux-ink sm:text-6xl">
+                      <CountUpStat
+                        value={stat.value as string}
+                        stagger={index * 0.12}
+                        start={statsInView}
+                        durationS={JOURNEY_COUNT_S}
+                        suffixClassName="italic text-redux-crimson"
+                      />
                       {stats.showFiguresNote && (
                         <span
                           aria-hidden="true"
                           data-testid={`why-gty-stat-placeholder-${stat.key}`}
-                          className="align-super text-base text-red-200"
+                          className="align-super text-base text-redux-crimson"
                         >
                           *
                         </span>
                       )}
                     </p>
-                    <p className="mt-1.5 font-marketing text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">{stat.label}</p>
+                    <p className="mt-3 font-redux-sans text-[11px] font-bold uppercase tracking-[0.25em] text-redux-ink-soft">{stat.label}</p>
+                    <p className="mt-1.5 font-redux-display text-base italic text-redux-crimson/80">{stat.note}</p>
                   </div>
                 </div>
               ))}

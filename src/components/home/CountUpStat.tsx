@@ -55,6 +55,8 @@ export interface CountUpStatProps {
   start: boolean;
   /** Applied to the trailing suffix only ("+" in red). */
   suffixClassName?: string;
+  /** Count length in seconds; defaults to COUNT_UP_DURATION_S (the "journey so far" card uses the reference's 1.8s). */
+  durationS?: number;
 }
 
 /**
@@ -70,7 +72,7 @@ export interface CountUpStatProps {
  *  - number and "+" never break apart (one inline grid, `white-space: nowrap`);
  *  - with prefers-reduced-motion the final number simply stays.
  */
-export function CountUpStat({ value, stagger, start, suffixClassName }: CountUpStatProps) {
+export function CountUpStat({ value, stagger, start, suffixClassName, durationS = COUNT_UP_DURATION_S }: CountUpStatProps) {
   // Memoised on the primitive `value`: a fresh object every render would restart the effect below on every tick.
   const parsed = useMemo(() => parseCountableStat(value), [value]);
   const [counting, setCounting] = useState<string | null>(null);
@@ -89,7 +91,7 @@ export function CountUpStat({ value, stagger, start, suffixClassName }: CountUpS
     if (!start || !parsed || doneRef.current || prefersReducedMotion()) return;
     doneRef.current = true;
     const controls = animate(0, parsed.target, {
-      duration: COUNT_UP_DURATION_S,
+      duration: durationS,
       delay: stagger,
       ease: 'easeOut',
       onUpdate: (latest) => setCounting(Math.round(latest).toLocaleString('en-IN')),
@@ -100,7 +102,7 @@ export function CountUpStat({ value, stagger, start, suffixClassName }: CountUpS
       controls.stop();
       doneRef.current = false;
     };
-  }, [start, parsed, stagger]);
+  }, [start, parsed, stagger, durationS]);
 
   if (!parsed) return <span className="whitespace-nowrap">{value}</span>;
 
